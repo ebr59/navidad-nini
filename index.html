@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feliz Navidad, Nini ☁️❄️</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Dancing Script, Quicksand y Nunito -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Nunito:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cloudLight: '#e8f4fc',
+            cloudMid: '#cbe6f7',
+            cloudSky: '#9acdf0',
+            creamWhite: '#fffdf9',
+            softLavender: '#f4eefc',
+            blushRose: '#f6c6d0',
+            warmGold: '#d4a359',
+            inkSoft: '#45617a',
+          },
+          fontFamily: {
+            display: ['Dancing Script', 'cursive'],
+            body: ['Quicksand', 'Nunito', 'sans-serif'],
+          },
+          boxShadow: {
+            pastel: '0 14px 36px -12px rgba(154, 205, 240, 0.45)',
+            card: '0 10px 26px -10px rgba(111, 152, 186, 0.22)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Base y fondo de pantalla de Cinnamoroll entre nubes con capa pastel translúcida */
+    body {
+      font-family: 'Quicksand', 'Nunito', sans-serif;
+      background-color: #e8f4fc;
+      background-image: url('https://wallpapers-clan.com/wp-content/uploads/2024/10/cinnamoroll-sanrio-cute-clouds-sky-desktop-wallpaper-cover.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      color: #45617a;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    /* Capa pastel translúcida con desenfoque suave para que el texto sea nítido y legible */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(
+        135deg,
+        rgba(232, 244, 252, 0.72),
+        rgba(244, 238, 252, 0.72),
+        rgba(255, 253, 249, 0.78)
+      );
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Dancing Script', cursive;
+    }
+
+    /* Canvas de nieve sutil */
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    main, footer {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Flotación suave */
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .animate-float {
+      animation: floatSoft 4.2s ease-in-out infinite;
+    }
+
+    /* Despliegue suave de la carta */
+    .letter-container {
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transform: translateY(14px) scale(0.98);
+      transition: max-height 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.65s ease,
+                  transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .letter-container.open {
+      max-height: 900px;
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Sobre interactivo */
+    .envelope-btn {
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .envelope-btn:hover {
+      transform: translateY(-3px) scale(1.015);
+      box-shadow: 0 18px 34px -12px rgba(154, 205, 240, 0.55);
+    }
+
+    /* Lluvia suave de corazones, estrellitas y nubecitas */
+    @keyframes floatUpAndFade {
+      0% {
+        transform: translateY(0) scale(0.6) rotate(0deg);
+        opacity: 0;
+      }
+      18% {
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(-180px) scale(1.25) rotate(14deg);
+        opacity: 0;
+      }
+    }
+
+    .hug-particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 50;
+      animation: floatUpAndFade 2.4s ease-out forwards;
+      user-select: none;
+    }
+
+    /* Tarjetas de deseos */
+    .wish-card {
+      transition: transform 0.35s ease, box-shadow 0.35s ease;
+    }
+    .wish-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 18px 32px -12px rgba(154, 205, 240, 0.4);
+    }
+
+    /* Animación de acercamiento para el abrazo virtual */
+    @keyframes approachZoom {
+      0% {
+        transform: scale(0.75);
+        opacity: 0;
+      }
+      25% {
+        opacity: 1;
+      }
+      100% {
+        transform: scale(1.18);
+        opacity: 1;
+      }
+    }
+
+    @keyframes settleHug {
+      0% {
+        transform: scale(1.06);
+        opacity: 0;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    .hug-zoom-in {
+      animation: approachZoom 1.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .hug-settle-in {
+      animation: settleHug 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-cloudMid selection:text-inkSoft">
+
+  <!-- Nieve tranquila cayendo en el fondo -->
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+  <main class="w-full max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-14 sm:space-y-18">
+
+    <!-- 1. PORTADA (HERO) -->
+    <section class="text-center">
+      <div class="rounded-[2.5rem] bg-creamWhite/75 backdrop-blur-md border-2 border-white/80 shadow-pastel p-6 sm:p-10 space-y-6">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-creamWhite/90 border border-cloudMid shadow-sm text-inkSoft/90 text-xs sm:text-sm font-semibold">
+          <span>❄️</span>
+          <span>Navidad 2026 • Con cariño</span>
+          <span>✨</span>
+        </div>
+
+        <div class="space-y-3 max-w-xl mx-auto">
+          <h1 class="text-4xl sm:text-6xl font-bold text-inkSoft tracking-normal">
+            Feliz Navidad, Nini <span class="whitespace-nowrap">☁️❄️</span>
+          </h1>
+          <p class="text-base sm:text-lg text-inkSoft/85 font-medium leading-relaxed">
+            Un pequeño rincón pastel hecho con cariño para que pases unas fiestas tranquilas y bonitas.
+          </p>
+        </div>
+
+        <!-- Imagen principal directa -->
+        <div class="max-w-md sm:max-w-lg mx-auto pt-1">
+          <div class="rounded-[2rem] p-2.5 bg-creamWhite/90 border-4 border-white shadow-pastel">
+            <img
+              src="https://i.pinimg.com/736x/30/81/35/30813595b67e6f7e0773024510080fb5.jpg"
+              alt="Cinnamoroll navideño tierno"
+              class="w-full h-auto rounded-3xl object-cover"
+              onerror="this.src='https://placehold.co/600x600/e8f4fc/45617a?text=Feliz+Navidad+Nini';"
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. CARTA INTERACTIVA (SOBRE) -->
+    <section class="max-w-2xl mx-auto text-center space-y-5">
+      <button
+        id="envelope-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="letter-content"
+        class="envelope-btn w-full max-w-sm mx-auto rounded-3xl bg-gradient-to-br from-creamWhite via-cloudLight to-softLavender border-2 border-cloudMid p-6 sm:p-7 shadow-card flex flex-col items-center justify-center gap-3 cursor-pointer focus:outline-none focus:ring-4 focus:ring-cloudMid/70"
+      >
+        <div class="relative w-16 h-16 rounded-2xl bg-blushRose/55 border border-white flex items-center justify-center text-3xl animate-float shadow-sm">
+          <span id="envelope-icon">💌</span>
+          <span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-warmGold/90 text-creamWhite text-[10px] flex items-center justify-center shadow-sm">
+            ♥
+          </span>
+        </div>
+        <span id="envelope-label" class="font-display text-lg sm:text-xl font-medium text-inkSoft">
+          Toca para abrir tu cartita
+        </span>
+      </button>
+
+      <!-- Nota tierna desplegable -->
+      <div id="letter-content" class="letter-container">
+        <div class="mt-2 rounded-3xl bg-creamWhite/95 border-2 border-blushRose/70 p-6 sm:p-8 shadow-pastel text-center space-y-4">
+          <p class="font-display text-xl sm:text-2xl text-warmGold">
+            Para ti, Nini ☁️
+          </p>
+          <p class="text-base sm:text-lg text-inkSoft/90 leading-relaxed font-medium">
+            Deseo de corazón que esta Navidad te regale mucha calma, abrazos bonitos y momentos llenos de luz. Que puedas descansar rico, disfrutar las cosas simples que te gustan y cerrar este año tranquila, sintiendo que lo que viene trae cosas lindas para ti.
+          </p>
+          <!-- Firma discreta con logo SVG de joya y adornos suaves -->
+          <div class="pt-2 flex flex-col items-center justify-center gap-2">
+            <div class="flex items-center gap-2 text-warmGold/75 text-xs">
+              <span>✦</span>
+              <span class="w-10 h-px bg-warmGold/35"></span>
+              <span>❄</span>
+              <span class="w-10 h-px bg-warmGold/35"></span>
+              <span>✦</span>
+            </div>
+            <p class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cloudLight/70 border border-white text-sm sm:text-base text-inkSoft/85 font-semibold shadow-sm">
+              <span>Con cariño de</span>
+              <svg
+                class="w-5 h-5 inline-block text-cloudSky drop-shadow-sm"
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-label="Joya"
+                role="img"
+              >
+                <path d="M6 3H18L22 9L12 21L2 9L6 3Z" fill="#9acdf0" stroke="#45617a" stroke-width="1.5" stroke-linejoin="round" />
+                <path d="M2 9H22" stroke="#ffffff" stroke-width="1.4" />
+                <path d="M12 21L8.5 9L10.5 3" stroke="#e8f4fc" stroke-width="1.2" stroke-linejoin="round" />
+                <path d="M12 21L15.5 9L13.5 3" stroke="#e8f4fc" stroke-width="1.2" stroke-linejoin="round" />
+                <circle cx="12" cy="7" r="1" fill="#ffffff" />
+              </svg>
+              <span class="text-warmGold">✨</span>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. GALERÍA DE 3 DESEOS NAVIDEÑOS -->
+    <section class="space-y-7">
+      <div class="text-center space-y-1.5">
+        <h2 class="text-2xl sm:text-3xl font-semibold text-inkSoft">
+          Tres deseos para ti ☁️
+        </h2>
+        <p class="text-sm sm:text-base text-inkSoft/75 font-medium">
+          Pequeños deseos suaves para acompañarte estas fiestas.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-6">
+        <!-- Tarjeta 1: Calma y descanso -->
+        <article class="wish-card rounded-3xl bg-creamWhite/85 backdrop-blur-sm border-2 border-white/80 p-4 shadow-card flex flex-col">
+          <div class="rounded-2xl overflow-hidden bg-cloudLight/60 aspect-square mb-4 border border-white">
+            <img
+              src="https://i.pinimg.com/736x/bf/e6/92/bfe6923bdf254dcd5101401458f9a2c2.jpg"
+              alt="Cinnamoroll bajo un cielo tranquilo"
+              class="w-full h-full object-cover"
+              onerror="this.src='https://placehold.co/500x500/e8f4fc/45617a?text=Calma+y+descanso';"
+            />
+          </div>
+          <h3 class="font-display text-2xl font-bold text-inkSoft mb-1.5 text-center">
+            Calma y descanso
+          </h3>
+          <p class="text-sm text-inkSoft/85 leading-relaxed text-center flex-1">
+            Que estas fiestas te traigan noches serenas, descanso rico y mañanas llenas de paz.
+          </p>
+        </article>
+
+        <!-- Tarjeta 2: Sonrisas y ternura -->
+        <article class="wish-card rounded-3xl bg-creamWhite/85 backdrop-blur-sm border-2 border-white/80 p-4 shadow-card flex flex-col">
+          <div class="rounded-2xl overflow-hidden bg-softLavender/60 aspect-square mb-4 border border-white">
+            <img
+              src="https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcRfRSqb4YkVeQ9c44blVwE626pw2c1bq6Cvol6sv5W84sY_U4Nn"
+              alt="Cinnamoroll feliz y tierno"
+              class="w-full h-full object-cover"
+              onerror="this.src='https://placehold.co/500x500/f4eefc/45617a?text=Sonrisas+y+ternura';"
+            />
+          </div>
+          <h3 class="font-display text-2xl font-bold text-inkSoft mb-1.5 text-center">
+            Sonrisas y ternura
+          </h3>
+          <p class="text-sm text-inkSoft/85 leading-relaxed text-center flex-1">
+            Que no falten momentos bonitos, alegrías chiquitas y dulces sorpresas en tu día.
+          </p>
+        </article>
+
+        <!-- Tarjeta 3: Un año lindo -->
+        <article class="wish-card rounded-3xl bg-creamWhite/85 backdrop-blur-sm border-2 border-white/80 p-4 shadow-card flex flex-col">
+          <div class="rounded-2xl overflow-hidden bg-softLavender/60 aspect-square mb-4 border border-white">
+            <img
+              src="https://i.pinimg.com/1200x/3c/54/39/3c5439e445e1abea3a8d869e7993aaee.jpg"
+              alt="Cinnamoroll rodeado de estrellas pastel"
+              class="w-full h-full object-cover"
+              onerror="this.src='https://placehold.co/500x500/f4eefc/45617a?text=Un+año+lindo';"
+            />
+          </div>
+          <h3 class="font-display text-2xl font-bold text-inkSoft mb-1.5 text-center">
+            Un año lindo
+          </h3>
+          <p class="text-sm text-inkSoft/85 leading-relaxed text-center flex-1">
+            Que el nuevo año sea luminoso y suave, lleno de momentos bonitos y cosas buenas para ti.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4. CIERRE INTERACTIVO (ABRAZO VIRTUAL) -->
+    <section class="max-w-xl mx-auto">
+      <div class="rounded-[2rem] bg-creamWhite/80 backdrop-blur-md border-2 border-white p-7 sm:p-9 shadow-pastel text-center space-y-5">
+        <p class="font-display text-2xl sm:text-3xl font-bold text-inkSoft">
+          Un último detallito antes de irte ✨
+        </p>
+
+        <button
+          id="hug-btn"
+          type="button"
+          class="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-gradient-to-r from-cloudSky via-cloudMid to-blushRose text-inkSoft font-body font-bold text-base sm:text-lg shadow-card border-2 border-white hover:scale-105 active:scale-95 transition-transform duration-200 cursor-pointer focus:outline-none focus:ring-4 focus:ring-cloudMid/70"
+        >
+          <span>Recibir un abrazo virtual 🤍</span>
+        </button>
+
+        <!-- Secuencia animada del abrazo virtual -->
+        <div id="hug-stage" class="hidden space-y-4 pt-2">
+          <!-- Escena 1: Acercamiento -->
+          <div id="hug-approach-wrap" class="max-w-xs sm:max-w-sm mx-auto rounded-3xl overflow-hidden bg-creamWhite/95 border-4 border-white shadow-pastel p-2">
+            <img
+              id="hug-approach-img"
+              src="https://i.pinimg.com/1200x/b1/57/47/b1574772af4142bc01ee4ccd92ffab52.jpg"
+              alt="Acercándose para dar un abrazo"
+              class="w-full h-auto rounded-2xl object-cover"
+              onerror="this.src='https://placehold.co/500x500/e8f4fc/45617a?text=Abrazito...';"
+            />
+          </div>
+
+          <!-- Escena 2: Abrazados en tamaño normal -->
+          <div id="hug-final-wrap" class="hidden max-w-xs sm:max-w-sm mx-auto rounded-3xl overflow-hidden bg-creamWhite/95 border-4 border-white shadow-pastel p-2">
+            <img
+              src="https://i.pinimg.com/1200x/77/c6/9d/77c69de30ba993830e87cdeb186401ad.jpg"
+              alt="Abrazo virtual de Cinnamoroll"
+              class="w-full h-auto rounded-2xl object-cover"
+              onerror="this.src='https://placehold.co/500x500/f4eefc/45617a?text=Abrazo+virtual';"
+            />
+          </div>
+        </div>
+
+        <div
+          id="hug-message"
+          class="hidden max-w-md mx-auto rounded-2xl bg-creamWhite/95 border border-warmGold/40 px-5 py-3.5 text-sm sm:text-base text-inkSoft font-semibold shadow-sm"
+          role="status"
+          aria-live="polite"
+        >
+          ¡Abrazo suave enviado para ti, Nini! Que tengas una muy linda Navidad ✨💙
+        </div>
+
+        <!-- Agradecimiento silencioso con Cinna 🥹 -->
+        <div
+          id="hug-thanks"
+          class="hidden max-w-xs mx-auto rounded-3xl bg-creamWhite/90 border-2 border-blushRose/60 p-4 shadow-card space-y-2.5"
+        >
+          <div class="rounded-2xl overflow-hidden bg-cloudLight/60 border border-white">
+            <img
+              src="https://i.pinimg.com/1200x/00/69/a4/0069a45d95bc67b99c21e7ce978856f5.jpg"
+              alt="Cinnamoroll agradeciendo emocionado"
+              class="w-full h-auto object-cover"
+              onerror="this.src='https://placehold.co/400x300/fffdf9/45617a?text=Gracias+%F0%9F%A5%B9';"
+            />
+          </div>
+          <p class="text-sm sm:text-base text-inkSoft/90 font-semibold">
+            Gracias por estar aquí y por ver esto 🥹✨
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="w-full py-8 px-4 text-center">
+    <p class="text-xs sm:text-sm text-inkSoft/65 font-medium tracking-wide">
+      Hecho con cariño para Nini • Navidad 2026
+    </p>
+  </footer>
+
+  <script>
+    /**
+     * Nieve sutil y tranquila en el fondo
+     */
+    (function initSnow() {
+      const canvas = document.getElementById('snow-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let width = 0;
+      let height = 0;
+      let flakes = [];
+
+      function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        const count = Math.min(Math.floor(width / 18), 70);
+        flakes = Array.from({ length: count }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 2.6 + 1.1,
+          speedY: Math.random() * 0.55 + 0.22,
+          speedX: (Math.random() - 0.5) * 0.3,
+          opacity: Math.random() * 0.5 + 0.35,
+        }));
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, width, height);
+        for (const f of flakes) {
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+          ctx.shadowBlur = 4;
+          ctx.shadowColor = 'rgba(154, 205, 240, 0.55)';
+          ctx.fill();
+
+          f.y += f.speedY;
+          f.x += f.speedX;
+
+          if (f.y > height + 6) {
+            f.y = -6;
+            f.x = Math.random() * width;
+          }
+          if (f.x > width + 6) f.x = -6;
+          if (f.x < -6) f.x = width + 6;
+        }
+        requestAnimationFrame(draw);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      draw();
+    })();
+
+    /**
+     * Sobre interactivo que despliega la nota tierna
+     */
+    (function initEnvelope() {
+      const toggleBtn = document.getElementById('envelope-toggle');
+      const letter = document.getElementById('letter-content');
+      const icon = document.getElementById('envelope-icon');
+      const label = document.getElementById('envelope-label');
+
+      if (!toggleBtn || !letter) return;
+
+      toggleBtn.addEventListener('click', () => {
+        const isOpen = letter.classList.toggle('open');
+        toggleBtn.setAttribute('aria-expanded', String(isOpen));
+        icon.textContent = isOpen ? '💖' : '💌';
+        label.textContent = isOpen
+          ? 'Cerrar cartita'
+          : 'Toca para abrir tu cartita';
+
+        if (isOpen) {
+          setTimeout(() => {
+            letter.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }, 220);
+        }
+      });
+    })();
+
+    /**
+     * Botón de abrazo virtual con lluvia suave de corazones, estrellitas y nubes
+     */
+    (function initHugButton() {
+      const hugBtn = document.getElementById('hug-btn');
+      const hugMsg = document.getElementById('hug-message');
+      const symbols = ['🤍', '☁️', '✨', '💙', '🩷', '⭐'];
+
+      if (!hugBtn || !hugMsg) return;
+
+      function spawnParticles(originX, originY) {
+        const count = 20;
+        for (let i = 0; i < count; i++) {
+          const el = document.createElement('span');
+          el.className = 'hug-particle';
+          el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+
+          const offsetX = (Math.random() - 0.5) * 230;
+          const offsetY = (Math.random() - 0.5) * 40;
+          const size = Math.random() * 14 + 16;
+
+          el.style.left = `${originX + offsetX}px`;
+          el.style.top = `${originY + offsetY}px`;
+          el.style.fontSize = `${size}px`;
+          el.style.animationDelay = `${Math.random() * 0.4}s`;
+
+          document.body.appendChild(el);
+          el.addEventListener('animationend', () => el.remove());
+        }
+      }
+
+      hugBtn.addEventListener('click', (e) => {
+        hugMsg.classList.remove('hidden');
+        const rect = hugBtn.getBoundingClientRect();
+        const originX = e.clientX || rect.left + rect.width / 2;
+        const originY = e.clientY || rect.top + rect.height / 2;
+        spawnParticles(originX, originY);
+      });
+    })();
+
+    /**
+     * Botón de abrazo virtual con secuencia de acercamiento, abrazo final y agradecimiento
+     */
+    (function initHugButton() {
+      const hugBtn = document.getElementById('hug-btn');
+      const hugStage = document.getElementById('hug-stage');
+      const approachWrap = document.getElementById('hug-approach-wrap');
+      const approachImg = document.getElementById('hug-approach-img');
+      const finalWrap = document.getElementById('hug-final-wrap');
+      const hugMsg = document.getElementById('hug-message');
+      const hugThanks = document.getElementById('hug-thanks');
+      const symbols = ['🤍', '☁️', '✨', '💙', '🩷', '⭐'];
+      let sequenceTimer = null;
+      let thanksTimer = null;
+
+      if (!hugBtn || !hugMsg || !hugStage) return;
+
+      function spawnParticles(originX, originY) {
+        const count = 20;
+        for (let i = 0; i < count; i++) {
+          const el = document.createElement('span');
+          el.className = 'hug-particle';
+          el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+
+          const offsetX = (Math.random() - 0.5) * 230;
+          const offsetY = (Math.random() - 0.5) * 40;
+          const size = Math.random() * 14 + 16;
+
+          el.style.left = `${originX + offsetX}px`;
+          el.style.top = `${originY + offsetY}px`;
+          el.style.fontSize = `${size}px`;
+          el.style.animationDelay = `${Math.random() * 0.4}s`;
+
+          document.body.appendChild(el);
+          el.addEventListener('animationend', () => el.remove());
+        }
+      }
+
+      hugBtn.addEventListener('click', (e) => {
+        clearTimeout(sequenceTimer);
+        clearTimeout(thanksTimer);
+
+        // Reiniciar estado de la secuencia
+        hugStage.classList.remove('hidden');
+        approachWrap.classList.remove('hidden');
+        finalWrap.classList.add('hidden', 'hug-settle-in');
+        hugMsg.classList.add('hidden');
+        hugThanks.classList.add('hidden');
+
+        // Forzar reinicio de la animación de acercamiento
+        approachImg.classList.remove('hug-zoom-in');
+        void approachImg.offsetWidth;
+        approachImg.classList.add('hug-zoom-in');
+
+        const rect = hugBtn.getBoundingClientRect();
+        const originX = e.clientX || rect.left + rect.width / 2;
+        const originY = e.clientY || rect.top + rect.height / 2;
+        spawnParticles(originX, originY);
+
+        // Pasar a la imagen abrazada en tamaño normal
+        sequenceTimer = setTimeout(() => {
+          approachWrap.classList.add('hidden');
+          finalWrap.classList.remove('hidden');
+          finalWrap.classList.add('hug-settle-in');
+          hugMsg.classList.remove('hidden');
+          hugStage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 1900);
+
+        // Mostrar el agradecimiento silencioso con Cinna 🥹
+        thanksTimer = setTimeout(() => {
+          hugThanks.classList.remove('hidden');
+          hugThanks.classList.add('hug-settle-in');
+        }, 2900);
+      });
+    })();
+  </script>
+</body>
+</html>
