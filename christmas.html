@@ -180,7 +180,7 @@
   #miniPlayer .pista { display: flex; align-items: center; gap: .3rem; }
   #miniPlayer .pista button { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--campo); display: grid; place-items: center; }
   #miniPlayer .pista svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-  #ytTitulo { flex: 1; min-width: 0; text-align: center; font-size: .84rem; font-weight: 700; line-height: 1.2; }
+  #ytTitulo { flex: 1; padding: .3rem 0; min-width: 0; text-align: center; font-size: .84rem; font-weight: 700; line-height: 1.2; }
 
   /* ───────── Portada ───────── */
   .retrato { aspect-ratio: 2 / 3; width: min(76vw, 400px, 34svh); border-radius: 44% 44% 34px 34px / 32% 32% 34px 34px; border: 6px solid rgba(255, 255, 255, .85); box-shadow: var(--sombra); }
@@ -223,13 +223,17 @@
   .lista-ya { animation: llama 1.6s ease-in-out infinite; }
   @keyframes llama { 50% { transform: scale(1.05); } }
 
-  .globo { position: absolute; bottom: 0; left: 0; width: clamp(116px, 32vw, 158px); display: flex; flex-direction: column; align-items: center; will-change: transform; }
+  .globo { position: absolute; top: 0; left: 0; width: clamp(116px, 32vw, 158px); display: flex; flex-direction: column; align-items: center; will-change: transform; }
   .globo .vaiven { display: flex; flex-direction: column; align-items: center; width: 100%; animation: vaiven 3.4s ease-in-out infinite alternate; transform-origin: 50% 100%; }
   @keyframes vaiven { from { transform: rotate(-5deg) translateX(-8px); } to { transform: rotate(5deg) translateX(8px); } }
   .globo .forma { position: relative; width: 100%; aspect-ratio: 1 / 1.08; border-radius: 50% 50% 48% 48% / 48% 48% 52% 52%; overflow: hidden; isolation: isolate; background: var(--tinte); box-shadow: 0 12px 26px rgba(12, 22, 62, .28); }
   .globo img { position: absolute; left: 8%; top: 4%; width: 84%; height: 82%; object-fit: contain; mix-blend-mode: multiply; }
   .globo img.fallo { visibility: hidden; }
   .globo .forma::after { content: ""; position: absolute; inset: 0; background: radial-gradient(24% 14% at 30% 17%, rgba(255, 255, 255, .95), transparent 75%), radial-gradient(circle at 42% 36%, transparent 55%, rgba(80, 100, 180, .2)); }
+  .globo .forma { pointer-events: auto; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .globo.agarrado .forma { cursor: grabbing; }
+  .globo.agarrado .vaiven { animation-play-state: paused; }
+  #globos.quieto .forma { pointer-events: none; }        /* con una ventana abierta, no estorban */
   .globo .adorno { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
   .globo .luz { animation: luz 1.5s ease-in-out infinite alternate; }
   .globo .luz:nth-of-type(even) { animation-delay: -.75s; }
@@ -379,7 +383,7 @@
     <section class="escena" id="deseos">
       <div class="entra cristal w-full max-w-lg rounded-[34px] p-6 sm:p-9 text-center">
         <h2>Suelta tres deseos</h2>
-        <p class="suave mt-3 mb-6 leading-relaxed">Cada uno sube en su propio globo. Cuando el tercero llegue al cielo, se abre una sorpresa.</p>
+        <p class="suave mt-3 mb-6 leading-relaxed">Cada uno sube en su propio globo, y puedes moverlo con el dedo. Cuando el tercero llegue al cielo, se abre una sorpresa.</p>
 
         <form id="formDeseo" class="flex flex-col gap-3" autocomplete="off">
           <label class="sr-only" for="deseo">Tu deseo</label>
@@ -818,6 +822,7 @@
     antes = ahora;
     if (!pocoMovimiento) pintarCielo(t, dt);
     if (bolaVisible && R) { pasoBola(t, dt); pintarBola(); }
+    pasoGlobos(t, dt);
     pasoDestellos(ahora, dt);
     requestAnimationFrame(cuadro);
   }
@@ -893,7 +898,7 @@
     g.style.setProperty('--cinta', cinta);
     g.innerHTML = `<div class="vaiven"><div class="forma">${ADORNO}</div>${BRILLOS}${MONO}<div class="texto"></div></div>`;
     const img = document.createElement('img');
-    img.alt = ''; img.referrerPolicy = 'no-referrer';
+    img.alt = ''; img.draggable = false; img.referrerPolicy = 'no-referrer';
     img.onerror = () => imgFail(img);
     img.src = URL_GLOBO;
     $('.forma', g).prepend(img);                       // la imagen va debajo de los adornos
@@ -901,16 +906,80 @@
     cielo.append(g);
 
     const ancho = g.offsetWidth, alto = g.offsetHeight;
-    const x = azar(48, Math.max(48, innerWidth - ancho - 48));   // margen para el vaivén
-    const fin = -(innerHeight + alto + 40);
-    const anim = pocoMovimiento
-      ? g.animate([{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .85 }, { opacity: 0 }].map(k => ({ ...k, transform: `translate(${x}px, ${-innerHeight * .35}px)` })), { duration: 4500, fill: 'both' })
-      : g.animate([
-          { transform: `translate3d(${x}px, ${alto}px, 0)` },
-          { transform: `translate3d(${x + azar(-26, 26)}px, ${fin * .45}px, 0)`, offset: .48 },
-          { transform: `translate3d(${x + azar(-34, 34)}px, ${fin}px, 0)` }
-        ], { duration: azar(8500, 10500), easing: 'cubic-bezier(.3,.1,.6,1)', fill: 'both' });
-    anim.onfinish = () => g.remove();
+    const globo = {
+      el: g, ancho, alto, x: azar(48, Math.max(48, innerWidth - ancho - 48)),
+      y: pocoMovimiento ? innerHeight * .3 : innerHeight, vx: 0, vy: 0, f: azar(0, 6.28), vida: 0, dedo: null
+    };
+    enElAire.push(globo);
+    moverGlobo(globo);
+    hacerArrastrable($('.forma', g), globo);
+  }
+
+  /* Los globos suben solos, pero se pueden arrastrar, lanzar o empujar con un toque. */
+  const enElAire = [];
+  function moverGlobo(b) {
+    const giro = Math.max(-16, Math.min(16, b.vx * .035));
+    b.el.style.transform = `translate3d(${b.x}px, ${b.y}px, 0) rotate(${giro}deg)`;
+  }
+  function pasoGlobos(t, dt) {
+    for (let i = enElAire.length - 1; i >= 0; i--) {
+      const b = enElAire[i];
+      if (!b.el.isConnected) { enElAire.splice(i, 1); continue; }
+      if (b.dedo) { b.vx *= Math.exp(-dt * 8); b.vy *= Math.exp(-dt * 8); moverGlobo(b); continue; }
+      b.vida += dt;
+      const subida = pocoMovimiento ? 0 : -(innerHeight + b.alto) / 9.5;
+      const deriva = pocoMovimiento ? 0 : Math.sin(t * .9 + b.f) * 14;
+      const k = 1 - Math.exp(-dt * 1.7);                 // la velocidad del lanzamiento se calma poco a poco
+      b.vx += (deriva - b.vx) * k;
+      b.vy += (subida - b.vy) * k;
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      const tope = Math.max(0, innerWidth - b.ancho);
+      if (b.x < 0) { b.x = 0; b.vx = Math.abs(b.vx) * .5; }
+      if (b.x > tope) { b.x = tope; b.vx = -Math.abs(b.vx) * .5; }
+      if (b.y > innerHeight) { b.y = innerHeight; b.vy = 0; }
+      if (b.y < -b.alto - 30 || (pocoMovimiento && b.vida > 7)) { b.el.remove(); enElAire.splice(i, 1); continue; }
+      moverGlobo(b);
+    }
+  }
+
+  function hacerArrastrable(forma, b) {
+    forma.addEventListener('pointerdown', e => {
+      if (b.dedo || e.button) return;
+      e.stopPropagation();
+      forma.setPointerCapture(e.pointerId);
+      b.dedo = { id: e.pointerId, dx: e.clientX - b.x, dy: e.clientY - b.y, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: e.timeStamp, movio: false };
+      b.vx = b.vy = 0;
+      b.el.classList.add('agarrado');
+    });
+    forma.addEventListener('pointermove', e => {
+      const d = b.dedo;
+      if (!d || d.id !== e.pointerId) return;
+      if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 8) d.movio = true;
+      const seg = Math.max(.008, (e.timeStamp - d.t) / 1000), lim = v => Math.max(-900, Math.min(900, v));
+      b.vx = b.vx * .5 + lim((e.clientX - d.x) / seg) * .5;
+      b.vy = b.vy * .5 + lim((e.clientY - d.y) / seg) * .5;
+      d.x = e.clientX; d.y = e.clientY; d.t = e.timeStamp;
+      b.x = Math.max(-b.ancho * .3, Math.min(innerWidth - b.ancho * .7, e.clientX - d.dx));
+      b.y = e.clientY - d.dy;
+      moverGlobo(b);
+    });
+    const soltar = e => {
+      const d = b.dedo;
+      if (!d || d.id !== e.pointerId) return;
+      e.stopPropagation();
+      b.dedo = null;
+      b.el.classList.remove('agarrado');
+      if (e.type !== 'pointerup' || d.movio) return;
+      // Toque simple: si hay un botón debajo, el toque es para él; si no, el globo recibe un empujoncito.
+      const debajo = document.elementsFromPoint(e.clientX, e.clientY).find(n => !n.closest('#globos'));
+      const control = debajo && debajo.closest('button, a, input');
+      if (control) { control.focus({ preventScroll: true }); if (control.tagName !== 'INPUT') control.click(); return; }
+      b.vx = azar(120, 220) * (e.clientX < b.x + b.ancho / 2 ? 1 : -1);
+      b.vy = -260;
+      estallido(e.clientX, e.clientY, 8);
+    };
+    forma.addEventListener('pointerup', soltar);
+    forma.addEventListener('pointercancel', soltar);
   }
 
   function pedirDeseo(texto) {
@@ -960,6 +1029,7 @@
     v.hidden = false;
     v.scrollTop = 0;
     $('#pagina').inert = true;
+    $('#globos').classList.add('quieto');
     document.documentElement.style.overflow = 'hidden';
   }
   function cerrar() {
@@ -969,6 +1039,7 @@
     abierta.hidden = true;
     abierta = null;
     $('#pagina').inert = false;
+    $('#globos').classList.remove('quieto');
     document.documentElement.style.overflow = '';
     if (volverA) volverA.focus({ preventScroll: true });
   }
@@ -1072,7 +1143,7 @@
     });
   };
 
-  // Carga la pista elegida. Algunos celulares exigen tocar el video la primera vez.
+  // Algunos celulares exigen tocar el video la primera vez.
   function sonar() {
     if (!ytListo) return;
     if (yt.getVideoData && yt.getVideoData().video_id === pistas[iPista].id) yt.playVideo();
