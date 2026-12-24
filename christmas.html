@@ -302,11 +302,28 @@
     .js .entra { transform: none; }
     .carta .giro { transition-duration: .01s; }
   }
+
+  /* ───────── Intro: árbol 3D y fuegos artificiales ───────── */
+  .intro { overflow: hidden; }
+  .intro #pagina { visibility: hidden; }
+  #inicio { display: none; }
+  .js #inicio { position: fixed; inset: 0; z-index: 200; display: block; overflow: hidden; color: #f3f8ff; text-align: center; background: linear-gradient(180deg, #0b1230 0%, #16224f 55%, #2b4080 100%); transition: opacity 1.4s ease; }
+  .js #inicio.fuera { opacity: 0; pointer-events: none; }
+  #inicio canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #inicio .bloque { position: absolute; left: 0; right: 0; padding: 0 1.5rem; transition: opacity .7s ease, visibility .7s; }
+  #inicio .oculto { opacity: 0; visibility: hidden; pointer-events: none; }
+  #introPuerta { top: 50%; transform: translateY(-50%); }
+  #introPuerta .boton { background: #ffe9a8; color: #1a2a5c; margin-top: 1.8rem; padding-inline: 2.2rem; }
+  #introEcuacion, #introSaludo { top: 75%; pointer-events: none; }
+  #introEcuacion div { display: inline-block; text-align: left; font: italic clamp(1rem, 4.4vw, 1.25rem)/1.55 'Cambria Math', 'STIX Two Text', Georgia, serif; }
+  #introEcuacion b { font-weight: 400; color: #ffe08a; font-variant-numeric: tabular-nums; }
+  #introSaltar { position: absolute; right: .9rem; top: calc(.75rem + env(safe-area-inset-top)); min-height: 44px; padding: 0 1.1rem; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .12); color: #f3f8ff; transition: opacity .5s; }
+  @media (max-height: 480px) { #introEcuacion span { display: inline-block; margin-right: 1.2rem; } #introEcuacion br { display: none; } }
 </style>
 </head>
 
 <body>
-<script>document.documentElement.classList.add('js');</script>
+<script>document.documentElement.classList.add('js', 'intro');</script>
 
 <!-- Fondo -->
 <div id="cielo" aria-hidden="true">
@@ -542,6 +559,232 @@
     </div>
   </div>
 </div>
+
+<!-- Intro: botón de inicio, árbol 3D y fuegos artificiales -->
+<div id="inicio" role="dialog" aria-modal="true" aria-label="Inicio">
+  <canvas id="introLienzo" aria-hidden="true"></canvas>
+  <div id="introPuerta" class="bloque">
+    <h2>Falta encender el arbolito</h2>
+    <button id="introComenzar" class="boton" type="button">Comenzar</button>
+  </div>
+  <div id="introEcuacion" class="bloque oculto" aria-hidden="true"><div>
+    <span>x = (1 − t) · cos(16πt)</span><br><span>y = (1 − t) · sen(16πt)</span><br><span>z = 2.3 t</span><br><b id="introT">t = 0.00</b>
+  </div></div>
+  <div id="introSaludo" class="bloque oculto"><h2>¡Feliz Navidad!</h2></div>
+  <button id="introSaltar" class="oculto" type="button">Saltar</button>
+</div>
+
+<script>
+/* ═════════ INTRO ═════════
+   Curva del árbol (hélice cónica), con t de 0 a 1:
+     x = (1 − t)·cos(2π·VUELTAS·t)   y = (1 − t)·sen(2π·VUELTAS·t)   z = ALTO·t
+   Las hojas usan la misma ecuación con un desfase distinto cada una. */
+(() => {
+  'use strict';
+  const VUELTAS = 8, ALTO = 2.3;                  // si los cambias, cambia también el texto de la ecuación
+  const SEG_ARBOL = 6.5, SEG_FUEGOS = 7.5;        // duración de cada parte, en segundos
+
+  const raiz = document.documentElement, $ = id => document.getElementById(id);
+  const caja = $('inicio');
+  let terminado = false;
+  function terminar() {
+    if (terminado) return;
+    terminado = true;
+    raiz.classList.remove('intro');
+    scrollTo(0, 0);
+    caja.classList.add('fuera');
+    dispatchEvent(new Event('finintro'));
+    setTimeout(() => { vivo = false; caja.remove(); }, 1500);
+  }
+  let vivo = true;
+
+  try {
+    const lienzo = $('introLienzo'), c = lienzo.getContext('2d');
+    const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const azar = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2;
+    const limita = v => Math.max(0, Math.min(1, v));
+    const suave = v => v * v * (3 - 2 * v);
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+    let W, H, R, baseY;
+    function medir() {
+      const d = Math.min(devicePixelRatio || 1, 2);
+      W = innerWidth; H = innerHeight;
+      lienzo.width = W * d; lienzo.height = H * d;
+      c.setTransform(d, 0, 0, d, 0, 0);
+      R = Math.min(W * .37, H * .21); baseY = H * .65;
+    }
+    medir();
+    addEventListener('resize', medir);
+
+    // Cada punto es una lucecita ya dibujada: mucho más rápido que crear degradados por cuadro.
+    function luz(color) {
+      const s = document.createElement('canvas'); s.width = s.height = 32;
+      const g = s.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+      r.addColorStop(0, '#fff'); r.addColorStop(.22, color); r.addColorStop(.5, color + '55'); r.addColorStop(1, color + '00');
+      g.fillStyle = r; g.fillRect(0, 0, 32, 32);
+      return s;
+    }
+    const HOJAS = ['#4fd6a8', '#36b893', '#7de8c8', '#5cc4e0'].map(luz);
+    const ESFERAS = ['#ffd05e', '#ff8fb4', '#8fc2ff', '#c3a8ff'].map(luz);
+    const ORO = luz('#ffd05e'), NIEVE = luz('#e6f3ff'), TRONCO = luz('#c98f5e');
+
+    const curva = (t, fase = 0, k = 1) => {
+      const a = TAU * VUELTAS * t + fase, r = (1 - t) * k;
+      return [r * Math.cos(a), r * Math.sin(a), ALTO * t];
+    };
+
+    // Antes de empezar, los puntos flotan como estrellas; luego cada uno vuela a su lugar.
+    const puntos = [];
+    const agrega = (p, t, luz, tam) => puntos.push({ p, t, luz, tam, u: Math.random(), v: Math.random(), f: azar(0, TAU) });
+    for (let i = 0; i < 1000; i++) {
+      const t = 1 - Math.sqrt(Math.random());      // reparto parejo sobre la superficie del cono
+      agrega(curva(t, azar(0, TAU), azar(.72, 1)), t, Math.random() < .14 ? NIEVE : HOJAS[i % 4], azar(4, 8));
+    }
+    for (let i = 0; i < 64; i++) { const t = 1 - Math.sqrt(1 - (i + .5) / 68); agrega(curva(t, i * 2.4, 1.03), t, ESFERAS[i % 4], azar(13, 18)); }
+    for (let i = 0; i < 70; i++) { const a = azar(0, TAU); agrega([.11 * Math.cos(a), .11 * Math.sin(a), azar(-.3, 0)], 0, TRONCO, 7); }
+
+    const PASOS = 640, guirnalda = Array.from({ length: PASOS + 1 }, (_, i) => curva(i / PASOS));
+
+    let giro = 0;
+    function proyecta([x, y, z]) {
+      const s = Math.sin(giro), k = Math.cos(giro), px = x * k - y * s, prof = x * s + y * k;
+      const e = 4.6 / (4.6 + prof);                // perspectiva: prof > 0 está más lejos
+      return [W / 2 + px * R * e, baseY - z * R * e * .97 - prof * R * .24 * e, prof, e];
+    }
+    const punto = (img, x, y, tam, alfa) => { c.globalAlpha = alfa; c.drawImage(img, x - tam / 2, y - tam / 2, tam, tam); };
+
+    /* ── Fuegos artificiales ── */
+    const TONOS = ['#ffe08a', '#ff9dbb', '#9fd0ff', '#cdb6ff', '#a5f2d3', '#ffffff'];
+    let fuegos = [];
+    function cohete(x, y, grande) {
+      const n = grande ? 110 : 72, tipo = Math.random(), fuerza = Math.min(W, H) * (grande ? .95 : azar(.55, .78));
+      const chispas = Array.from({ length: n }, (_, i) => {
+        if (tipo < .28) {                          // estrella de cinco puntas
+          const q = i / n * 10, m = Math.floor(q), w = q - m, a0 = m * Math.PI / 5 - Math.PI / 2, a1 = a0 + Math.PI / 5;
+          const r0 = m % 2 ? .45 : 1, r1 = m % 2 ? 1 : .45;
+          return [Math.cos(a0) * r0 * (1 - w) + Math.cos(a1) * r1 * w, Math.sin(a0) * r0 * (1 - w) + Math.sin(a1) * r1 * w];
+        }
+        const z = azar(-1, 1), a = azar(0, TAU), r = Math.sqrt(1 - z * z), m = azar(.86, 1);   // esfera 3D
+        return [r * Math.cos(a) * m, z * m];
+      });
+      const i = Math.floor(Math.random() * TONOS.length);
+      fuegos.push({ x, y, x0: x + azar(-40, 40), edad: 0, sube: azar(.65, .9), fuerza, chispas, tonos: [TONOS[i], TONOS[(i + 2) % TONOS.length]] });
+    }
+    function pintarFuegos(dt) {
+      c.lineCap = 'round';
+      fuegos = fuegos.filter(f => (f.edad += dt) < f.sube + 2.1);
+      for (const f of fuegos) {
+        if (f.edad < f.sube) {
+          for (let j = 0; j < 9; j++) {
+            const q = limita(f.edad / f.sube - j * .022), e = 1 - (1 - q) * (1 - q);
+            punto(ORO, f.x0 + (f.x - f.x0) * e, H + (f.y - H) * e, 12 - j, (1 - j / 9) * .9);
+          }
+          continue;
+        }
+        const s = f.edad - f.sube, alfa = limita((2.1 - s) / 1.1);
+        const abre = q => f.fuerza * (1 - Math.exp(-2.6 * q)) / 2.6, cae = q => 26 * q * q;
+        const a = abre(s), b = abre(Math.max(0, s - .11)), ya = f.y + cae(s), yb = f.y + cae(Math.max(0, s - .11));
+        if (s < .25) punto(NIEVE, f.x, f.y, f.fuerza * .5 * (1 - s * 3), 1 - s * 4);
+        for (let g = 0; g < 2; g++) {
+          c.globalAlpha = alfa; c.strokeStyle = f.tonos[g]; c.lineWidth = 2.1;
+          c.beginPath();
+          for (let i = g; i < f.chispas.length; i += 2) {
+            if (s > 1.1 && Math.random() < .35) continue;   // titilan al apagarse
+            const [ux, uy] = f.chispas[i];
+            c.moveTo(f.x + ux * b, yb + uy * b); c.lineTo(f.x + ux * a, ya + uy * a + .1);
+          }
+          c.stroke();
+        }
+      }
+    }
+
+    function estrellaPunta(x, y, r, a) {
+      punto(ORO, x, y, r * 7, .75); c.globalAlpha = 1;
+      c.fillStyle = '#fff3c4'; c.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const q = i % 2 ? r * .48 : r, w = a - Math.PI / 2 + i * Math.PI / 5;
+        c.lineTo(x + Math.cos(w) * q, y + Math.sin(w) * q);
+      }
+      c.closePath(); c.fill();
+    }
+
+    /* ── Guion: reloj = −1 mientras espera el botón ── */
+    let reloj = -1, t = 0, antes = performance.now(), proximo = 0, saludo = false, final = false;
+    function cuadro(ahora) {
+      if (!vivo) return;
+      const dt = Math.min(.05, Math.max(0, (ahora - antes) / 1000));
+      antes = ahora; t += dt;
+      if (reloj >= 0) reloj += dt;
+      if (!quieto) giro += dt * .55;
+      const avance = reloj < 0 ? 0 : quieto ? 1 : limita(reloj / (SEG_ARBOL - 1.3));
+      const crece = avance * (1.6 - .6 * avance);   // rápido en la base, pausado en la punta
+
+      c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+      c.clearRect(0, 0, W, H);
+      c.globalCompositeOperation = 'lighter';
+      pintarFuegos(dt);
+
+      for (const p of puntos) {
+        const lx = p.u * W, ly = p.v * H + (quieto ? 0 : Math.sin(t * .5 + p.f) * 6);
+        if (reloj >= 0 && p.nace === undefined && crece >= p.t) p.nace = reloj;
+        const m = p.nace === undefined ? 0 : quieto ? 1 : suave(limita((reloj - p.nace) / 1.1));
+        const brillo = .72 + .28 * Math.sin(t * 2.4 + p.f);
+        if (!m) { punto(p.luz === TRONCO ? NIEVE : p.luz, lx, ly, p.tam * .7, brillo * .38); continue; }
+        const [x, y, prof, e] = proyecta(p.p), arco = Math.sin(m * Math.PI) * 46;
+        punto(p.luz, lx + (x - lx) * m + arco, ly + (y - ly) * m, p.tam * (.7 + .3 * m) * e * R / 140 + 1.5, brillo * (.38 + m * (.4 - prof * .22)));
+      }
+
+      if (reloj >= 0) {
+        // Guirnalda: la curva de la ecuación, trazada hasta el valor actual de t
+        const hasta = Math.floor(crece * PASOS), q = guirnalda.slice(0, hasta + 1).map(proyecta);
+        c.strokeStyle = '#ffd97a'; c.lineCap = 'round';
+        for (const cerca of [false, true]) {
+          c.globalAlpha = cerca ? .95 : .22; c.lineWidth = cerca ? 2.2 : 1.3;
+          c.beginPath();
+          for (let i = 1; i < q.length; i++) if ((q[i][2] < 0) === cerca) { c.moveTo(q[i - 1][0], q[i - 1][1]); c.lineTo(q[i][0], q[i][1]); }
+          c.stroke();
+        }
+        const [x, y] = q[q.length - 1];
+        if (avance < 1) punto(ORO, x, y, 44, 1);
+        else {
+          const z = quieto ? 1 : limita((reloj - SEG_ARBOL + 1.3) / .5), r = R * .15 * z * (1 + .5 * Math.sin(z * Math.PI));
+          if (r > 0) { c.globalCompositeOperation = 'source-over'; estrellaPunta(x, y - R * .05, r, quieto ? 0 : Math.sin(t * 1.6) * .12); }
+        }
+        $('introT').textContent = 't = ' + crece.toFixed(2);
+
+        if (reloj > SEG_ARBOL && !saludo) {
+          saludo = true;
+          $('introEcuacion').classList.add('oculto'); $('introSaludo').classList.remove('oculto');
+        }
+        const fin = SEG_ARBOL + SEG_FUEGOS;
+        if (!quieto && reloj > SEG_ARBOL - .3 && reloj < fin - 2.6 && reloj > proximo) {
+          proximo = reloj + azar(.28, .55);
+          cohete(W * azar(.12, .88), H * azar(.1, .42));
+        }
+        if (!quieto && !final && reloj > fin - 2.4) {
+          final = true;
+          [[.5, .17], [.2, .3], [.8, .3]].forEach(([a, b]) => cohete(W * a, H * b, true));
+        }
+        if (reloj > (quieto ? SEG_ARBOL + 3 : fin)) terminar();
+      }
+      requestAnimationFrame(cuadro);
+    }
+
+    $('introComenzar').addEventListener('click', () => {
+      if (reloj >= 0) return;
+      reloj = 0;
+      $('introPuerta').classList.add('oculto');
+      $('introEcuacion').classList.remove('oculto'); $('introSaltar').classList.remove('oculto');
+    });
+    $('introSaltar').addEventListener('click', terminar);
+    // Durante los fuegos, tocar el cielo lanza uno más.
+    lienzo.addEventListener('pointerdown', e => { if (saludo && !quieto && fuegos.length < 14) cohete(e.clientX, e.clientY); });
+    $('introComenzar').focus({ preventScroll: true });
+    requestAnimationFrame(cuadro);
+  } catch (e) { console.error(e); terminar(); }   // si algo falla, la tarjeta se abre igual
+})();
+</script>
 
 <!-- Capas por delante de toda la interfaz -->
 <div id="globos" aria-hidden="true"></div>
@@ -820,7 +1063,7 @@
   function cuadro(ahora) {
     const dt = Math.min(.05, Math.max(0, (ahora - antes) / 1000)), t = ahora / 1000;
     antes = ahora;
-    if (!pocoMovimiento) pintarCielo(t, dt);
+    if (!pocoMovimiento && !document.documentElement.classList.contains('intro')) pintarCielo(t, dt);
     if (bolaVisible && R) { pasoBola(t, dt); pintarBola(); }
     pasoGlobos(t, dt);
     pasoDestellos(ahora, dt);
@@ -1175,7 +1418,10 @@
   const vigia = new IntersectionObserver(entradas => entradas.forEach(e => {
     if (e.isIntersecting) { e.target.classList.add('visible'); vigia.unobserve(e.target); }
   }), { threshold: .12 });
-  $$('.entra').forEach(e => vigia.observe(e));
+  // Las escenas esperan a que termine la intro para hacer su entrada.
+  const mostrarEscenas = () => $$('.entra').forEach(e => vigia.observe(e));
+  if (document.documentElement.classList.contains('intro')) addEventListener('finintro', mostrarEscenas, { once: true });
+  else mostrarEscenas();
 
   let guardado = null;
   try { guardado = localStorage.getItem('atmosfera'); } catch (e) { /* sin almacenamiento */ }
