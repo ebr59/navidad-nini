@@ -1,640 +1,1118 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="noche">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Feliz Navidad, Nini ☁️❄️</title>
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cinnamoroll Christmas</title>
+<meta name="description" content="Una tarjeta navideña interactiva con nieve, deseos y un abrazo virtual.">
+<meta name="theme-color" content="#1b2958">
 
-  <!-- Google Fonts: Dancing Script, Quicksand y Nunito -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Nunito:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&display=swap"
-    rel="stylesheet"
-  />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
 
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            cloudLight: '#e8f4fc',
-            cloudMid: '#cbe6f7',
-            cloudSky: '#9acdf0',
-            creamWhite: '#fffdf9',
-            softLavender: '#f4eefc',
-            blushRose: '#f6c6d0',
-            warmGold: '#d4a359',
-            inkSoft: '#45617a',
-          },
-          fontFamily: {
-            display: ['Dancing Script', 'cursive'],
-            body: ['Quicksand', 'Nunito', 'sans-serif'],
-          },
-          boxShadow: {
-            pastel: '0 14px 36px -12px rgba(154, 205, 240, 0.45)',
-            card: '0 10px 26px -10px rgba(111, 152, 186, 0.22)',
-          },
-        },
-      },
-    };
-  </script>
+<!-- Manejo de imágenes: se define antes que cualquier <img> -->
+<script>
+  // Si una imagen carga, aparece con un fundido.
+  function imgOk(img) { img.classList.add('lista'); }
 
-  <style>
-    /* Base y fondo de pantalla de Cinnamoroll entre nubes con capa pastel translúcida */
-    body {
-      font-family: 'Quicksand', 'Nunito', sans-serif;
-      background-color: #e8f4fc;
-      background-image: url('https://wallpapers-clan.com/wp-content/uploads/2024/10/cinnamoroll-sanrio-cute-clouds-sky-desktop-wallpaper-cover.jpg');
-      background-size: cover;
-      background-position: center;
-      background-attachment: fixed;
-      color: #45617a;
-      overflow-x: hidden;
-      scroll-behavior: smooth;
+  // Si falla, se reintenta una vez; si vuelve a fallar, queda la nube dibujada del marco.
+  function imgFail(img) {
+    if (!img.dataset.reintento) {
+      img.dataset.reintento = '1';
+      var url = img.src;
+      setTimeout(function () { img.removeAttribute('src'); img.src = url; }, 1500);
+      return;
     }
+    img.classList.add('fallo');
+  }
+</script>
 
-    /* Capa pastel translúcida con desenfoque suave para que el texto sea nítido y legible */
-    body::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      background: linear-gradient(
-        135deg,
-        rgba(232, 244, 252, 0.72),
-        rgba(244, 238, 252, 0.72),
-        rgba(255, 253, 249, 0.78)
-      );
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      pointer-events: none;
-      z-index: 0;
-    }
+<!-- Tailwind CSS por CDN -->
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 
-    h1, h2, h3, .font-display {
-      font-family: 'Dancing Script', cursive;
-    }
+<style>
+  /* ───────── Atmósferas ───────── */
+  :root {
+    --cielo: linear-gradient(180deg, #1b2958 0%, #2b4080 48%, #3f5c9f 100%);
+    --texto: #f3f8ff;
+    --texto-2: #d3e2fb;
+    --acento: #ffe9a8;
+    --panel: rgba(28, 44, 96, .58);
+    --panel-solido: #263a76;
+    --borde: rgba(214, 232, 255, .28);
+    --campo: rgba(13, 23, 58, .5);
+    --boton: #d6eaff;
+    --boton-texto: #1a2a5c;
+    --sombra: 0 18px 44px rgba(9, 17, 48, .34);
+    --foto: .2;
+    --aurora: 0;
+  }
+  [data-theme="alba"] {
+    --cielo: linear-gradient(180deg, #d5e9ff 0%, #ebe9ff 46%, #ffeaf0 100%);
+    --texto: #26376a;
+    --texto-2: #475a8e;
+    --acento: #8a4f7d;
+    --panel: rgba(255, 255, 255, .66);
+    --panel-solido: #ffffff;
+    --borde: rgba(122, 152, 214, .34);
+    --campo: rgba(255, 255, 255, .85);
+    --boton: #3f5cae;
+    --boton-texto: #ffffff;
+    --sombra: 0 18px 40px rgba(94, 122, 184, .24);
+    --foto: .42;
+  }
+  [data-theme="aurora"] {
+    --cielo: linear-gradient(180deg, #101b44 0%, #1c4263 55%, #3f3f80 100%);
+    --texto: #effcff;
+    --texto-2: #c8e8ee;
+    --acento: #b9f5da;
+    --panel: rgba(16, 38, 74, .6);
+    --panel-solido: #1b3a62;
+    --borde: rgba(185, 245, 226, .28);
+    --campo: rgba(8, 20, 48, .5);
+    --boton: #c3f4e2;
+    --boton-texto: #123250;
+    --foto: .12;
+    --aurora: 1;
+  }
 
-    /* Canvas de nieve sutil */
-    #snow-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 1;
-    }
+  /* ───────── Base ───────── */
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; overflow-x: clip;
+    font-family: 'Quicksand', system-ui, sans-serif; font-weight: 600;
+    color: var(--texto); background: #2b4080;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2, h3, .fredoka { font-family: 'Fredoka', 'Quicksand', sans-serif; }
+  h1, h2, h3 { text-wrap: balance; }
+  h1 { font-size: clamp(2.8rem, 12vw, 4.6rem); line-height: .95; font-weight: 600; letter-spacing: -.01em; }
+  h2 { font-size: clamp(2rem, 7.4vw, 3.1rem); line-height: 1.08; font-weight: 500; }
+  .suave { color: var(--texto-2); }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; touch-action: manipulation; }
+  :focus-visible { outline: 3px solid var(--acento); outline-offset: 3px; }
+  [hidden] { display: none !important; }
 
-    main, footer {
-      position: relative;
-      z-index: 2;
-    }
+  /* ───────── Cielo fijo ───────── */
+  #cielo { position: fixed; inset: 0; height: 100lvh; z-index: -1; overflow: hidden; background: var(--cielo); pointer-events: none; }
+  #cielo > img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: 50% 32%; opacity: 0; filter: blur(4px); transform: scale(1.04);
+    transition: opacity 1.2s ease;
+  }
+  #cielo > img.lista { opacity: var(--foto); }
+  #cielo > img.fallo { display: none; }
+  #luces {
+    position: absolute; inset: -10% -30% 25%; opacity: var(--aurora); transition: opacity 1.2s ease;
+    background:
+      radial-gradient(60% 34% at 30% 40%, rgba(126, 240, 200, .42), transparent 70%),
+      radial-gradient(55% 28% at 66% 28%, rgba(140, 190, 255, .4), transparent 70%),
+      radial-gradient(46% 26% at 58% 58%, rgba(206, 160, 255, .36), transparent 70%);
+    animation: aurora 16s ease-in-out infinite alternate;
+  }
+  #nieve { position: absolute; inset: 0; width: 100%; height: 100%; }
+  @keyframes aurora { to { transform: translate3d(7%, 4%, 0) skewX(-9deg) scaleY(1.14); } }
 
-    /* Flotación suave */
-    @keyframes floatSoft {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-6px); }
-    }
+  /* Capas por delante: ninguna bloquea los toques */
+  #globos    { position: fixed; inset: 0; z-index: 90; pointer-events: none; overflow: hidden; }
+  #destellos { position: fixed; inset: 0; z-index: 95; pointer-events: none; width: 100%; height: 100%; }
 
-    .animate-float {
-      animation: floatSoft 4.2s ease-in-out infinite;
-    }
+  /* ───────── Piezas ───────── */
+  .cristal {
+    background: var(--panel); border: 1px solid var(--borde); box-shadow: var(--sombra);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  }
+  .boton {
+    min-height: 52px; padding: .8rem 1.6rem; border: 0; border-radius: 999px;
+    font-family: 'Fredoka', sans-serif; font-weight: 500; font-size: 1.08rem;
+    background: var(--boton); color: var(--boton-texto); box-shadow: 0 8px 20px rgba(10, 20, 60, .2);
+    display: inline-flex; align-items: center; justify-content: center; gap: .55rem; text-decoration: none;
+    transition: transform .2s ease, box-shadow .2s ease, opacity .2s ease;
+  }
+  .boton:hover { transform: translateY(-2px); }
+  .boton:active { transform: scale(.97); }
+  .boton:disabled { opacity: .62; cursor: not-allowed; transform: none; }
+  .boton-2 {
+    min-height: 46px; padding: .6rem 1.15rem; border-radius: 999px; border: 1.5px solid var(--borde);
+    background: var(--campo); color: var(--texto); transition: transform .2s ease, border-color .2s ease;
+  }
+  .boton-2:hover { border-color: var(--texto-2); }
+  .boton-2:active { transform: scale(.96); }
 
-    /* Despliegue suave de la carta */
-    .letter-container {
-      max-height: 0;
-      opacity: 0;
-      overflow: hidden;
-      transform: translateY(14px) scale(0.98);
-      transition: max-height 0.85s cubic-bezier(0.22, 1, 0.36, 1),
-                  opacity 0.65s ease,
-                  transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-    }
+  /* Marco de foto: la nube de fondo es también el respaldo si la imagen no llega */
+  .foto {
+    position: relative; overflow: hidden;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 150'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='70' cy='88' r='26'/%3E%3Ccircle cx='101' cy='72' r='34'/%3E%3Ccircle cx='134' cy='90' r='24'/%3E%3Crect x='46' y='86' width='110' height='28' rx='14'/%3E%3C/g%3E%3Cg fill='%23ffe7a3'%3E%3Cpath d='M48 32l4 10 10 4-10 4-4 10-4-10-10-4 10-4z'/%3E%3Cpath d='M158 26l3 7 7 3-7 3-3 7-3-7-7-3 7-3z'/%3E%3C/g%3E%3C/svg%3E") center / min(62%, 240px) no-repeat,
+      linear-gradient(160deg, #bfdcff, #dcd7ff 60%, #ffdfea);
+  }
+  .foto > img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+    opacity: 0; transition: opacity .7s ease;
+  }
+  .foto > img.lista { opacity: 1; }
+  .foto > img.fallo { visibility: hidden; }
 
-    .letter-container.open {
-      max-height: 900px;
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
+  /* Entrada suave de cada escena (solo si hay JavaScript) */
+  .js .entra { opacity: 0; transform: translateY(26px); transition: opacity .8s ease, transform .8s ease; }
+  .js .entra.visible { opacity: 1; transform: none; }
 
-    /* Sobre interactivo */
-    .envelope-btn {
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
-    }
-    .envelope-btn:hover {
-      transform: translateY(-3px) scale(1.015);
-      box-shadow: 0 18px 34px -12px rgba(154, 205, 240, 0.55);
-    }
+  .escena { min-height: 100svh; display: flex; align-items: center; justify-content: center; padding: 5.5rem 1.25rem 3rem; }
 
-    /* Lluvia suave de corazones, estrellitas y nubecitas */
-    @keyframes floatUpAndFade {
-      0% {
-        transform: translateY(0) scale(0.6) rotate(0deg);
-        opacity: 0;
-      }
-      18% {
-        opacity: 1;
-      }
-      100% {
-        transform: translateY(-180px) scale(1.25) rotate(14deg);
-        opacity: 0;
-      }
-    }
+  /* ───────── Barra superior ───────── */
+  .barra { position: fixed; z-index: 50; left: 0; right: 0; top: 0; padding: calc(.75rem + env(safe-area-inset-top)) .9rem 0; display: flex; justify-content: space-between; pointer-events: none; }
+  .barra > * { pointer-events: auto; }
+  .musica { height: 48px; border-radius: 999px; padding: 0 1rem 0 .85rem; display: flex; align-items: center; gap: .5rem; }
+  .musica svg { width: 20px; height: 20px; fill: currentColor; }
+  .musica .pausa, .musica[aria-pressed="true"] .play { display: none; }
+  .musica[aria-pressed="true"] .pausa { display: block; }
+  .temas { height: 48px; padding: 4px; border-radius: 999px; display: flex; gap: 2px; }
+  .temas button { min-width: 44px; height: 38px; padding: 0 .7rem; border: 0; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center; gap: .4rem; }
+  .temas button[aria-pressed="true"] { background: var(--boton); color: var(--boton-texto); }
+  .temas svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-    .hug-particle {
-      position: fixed;
-      pointer-events: none;
-      z-index: 50;
-      animation: floatUpAndFade 2.4s ease-out forwards;
-      user-select: none;
-    }
+  /* Mini reproductor de YouTube: compacto, para no tapar la página */
+  #miniPlayer { position: fixed; z-index: 60; left: .9rem; top: calc(4.2rem + env(safe-area-inset-top)); width: 224px; padding: .6rem; border-radius: 22px; display: flex; flex-direction: column; gap: .5rem; animation: aparece .25s ease; }
+  #miniPlayer .video { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: rgba(10, 18, 48, .6); }
+  #miniPlayer .video > * { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  #miniPlayer .pista { display: flex; align-items: center; gap: .3rem; }
+  #miniPlayer .pista button { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--campo); display: grid; place-items: center; }
+  #miniPlayer .pista svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  #ytTitulo { flex: 1; min-width: 0; text-align: center; font-size: .84rem; font-weight: 700; line-height: 1.2; }
 
-    /* Tarjetas de deseos */
-    .wish-card {
-      transition: transform 0.35s ease, box-shadow 0.35s ease;
-    }
-    .wish-card:hover {
-      transform: translateY(-5px);
-      box-shadow: 0 18px 32px -12px rgba(154, 205, 240, 0.4);
-    }
+  /* ───────── Portada ───────── */
+  .retrato { aspect-ratio: 2 / 3; width: min(76vw, 400px, 34svh); border-radius: 44% 44% 34px 34px / 32% 32% 34px 34px; border: 6px solid rgba(255, 255, 255, .85); box-shadow: var(--sombra); }
+  .retrato > img { object-position: 50% 60%; }
+  .flota { animation: flota 7s ease-in-out infinite; }
+  @keyframes flota { 50% { transform: translateY(-10px); } }
 
-    /* Animación de acercamiento para el abrazo virtual */
-    @keyframes approachZoom {
-      0% {
-        transform: scale(0.75);
-        opacity: 0;
-      }
-      25% {
-        opacity: 1;
-      }
-      100% {
-        transform: scale(1.18);
-        opacity: 1;
-      }
-    }
+  @media (min-width: 768px) { .retrato { width: min(38vw, 420px, 50svh); } }
 
-    @keyframes settleHug {
-      0% {
-        transform: scale(1.06);
-        opacity: 0;
-      }
-      100% {
-        transform: scale(1);
-        opacity: 1;
-      }
-    }
+  /* ───────── Globo de nieve ───────── */
+  #bola { position: relative; width: min(80vw, 390px, 54svh); padding: 0; border: 0; background: none; display: block; transform-origin: 50% 96%; border-radius: 40px; }
+  .esfera {
+    position: relative; z-index: 1; aspect-ratio: 1; border-radius: 50%; overflow: hidden; isolation: isolate;
+    background: linear-gradient(180deg, #86b4ef 0%, #b5d3fa 55%, #e2efff 100%);
+    box-shadow: 0 22px 48px rgba(9, 17, 48, .34), 0 0 0 5px rgba(255, 255, 255, .5);
+  }
+  /* "multiply" tiñe de celeste el fondo blanco de la imagen y deja ver la nieve */
+  .esfera > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; opacity: 0; transition: opacity .7s; }
+  .esfera > img.lista { opacity: 1; }
+  .esfera > img.fallo { visibility: hidden; }
+  .esfera > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .esfera::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background:
+      radial-gradient(28% 15% at 29% 17%, rgba(255, 255, 255, .85), transparent 75%),
+      radial-gradient(circle at 50% 50%, transparent 60%, rgba(70, 108, 190, .4) 100%);
+    box-shadow: inset 0 0 26px rgba(255, 255, 255, .6);
+  }
+  .base { position: relative; margin: -11% auto 0; width: 74%; height: 0; padding-bottom: 21%; border-radius: 26px 26px 34px 34px / 34px 34px 26px 26px; background: linear-gradient(180deg, #f7fbff, #b7cef3 60%, #93b1e3); box-shadow: 0 16px 28px rgba(9, 17, 48, .28); }
+  .base::after { content: ""; position: absolute; left: 8%; right: 8%; top: 64%; height: 6px; border-radius: 9px; background: #ffe9a8; }
 
-    .hug-zoom-in {
-      animation: approachZoom 1.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
+  /* ───────── Deseos ───────── */
+  .campo { width: 100%; min-height: 54px; padding: 0 1.2rem; font-size: 1.05rem; border-radius: 999px; border: 1.5px solid var(--borde); background: var(--campo); color: var(--texto); }
+  .campo::placeholder { color: var(--texto-2); opacity: .9; }
+  #rapidos { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+  #rapidos .boton-2 { min-height: 60px; padding: .5rem .7rem; border-radius: 20px; font-size: .97rem; line-height: 1.2; text-wrap: balance; }
+  #rapidos .boton-2:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 50px; }
+  .estrella { width: 38px; height: 38px; fill: transparent; stroke: var(--texto-2); stroke-width: 1.6; stroke-linejoin: round; transition: fill .4s ease, stroke .4s ease, transform .6s cubic-bezier(.3, 1.8, .5, 1); }
+  .estrella.llena { fill: var(--acento); stroke: var(--acento); transform: rotate(72deg) scale(1.12); }
+  .lista-ya { animation: llama 1.6s ease-in-out infinite; }
+  @keyframes llama { 50% { transform: scale(1.05); } }
 
-    .hug-settle-in {
-      animation: settleHug 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-  </style>
+  .globo { position: absolute; bottom: 0; left: 0; width: clamp(116px, 32vw, 158px); display: flex; flex-direction: column; align-items: center; will-change: transform; }
+  .globo .vaiven { display: flex; flex-direction: column; align-items: center; width: 100%; animation: vaiven 3.4s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+  @keyframes vaiven { from { transform: rotate(-5deg) translateX(-8px); } to { transform: rotate(5deg) translateX(8px); } }
+  .globo .forma { position: relative; width: 100%; aspect-ratio: 1 / 1.08; border-radius: 50% 50% 48% 48% / 48% 48% 52% 52%; overflow: hidden; isolation: isolate; background: var(--tinte); box-shadow: 0 12px 26px rgba(12, 22, 62, .28); }
+  .globo img { position: absolute; left: 8%; top: 4%; width: 84%; height: 82%; object-fit: contain; mix-blend-mode: multiply; }
+  .globo img.fallo { visibility: hidden; }
+  .globo .forma::after { content: ""; position: absolute; inset: 0; background: radial-gradient(24% 14% at 30% 17%, rgba(255, 255, 255, .95), transparent 75%), radial-gradient(circle at 42% 36%, transparent 55%, rgba(80, 100, 180, .2)); }
+  .globo .adorno { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+  .globo .luz { animation: luz 1.5s ease-in-out infinite alternate; }
+  .globo .luz:nth-of-type(even) { animation-delay: -.75s; }
+  @keyframes luz { from { opacity: .45; } }
+  .globo .brillos { position: absolute; left: -9%; top: -5%; width: 118%; overflow: visible; fill: #ffe08a; z-index: 2; }
+  .globo .mono { width: 62%; margin-top: -7px; position: relative; z-index: 2; overflow: visible; filter: drop-shadow(0 4px 6px rgba(12, 22, 62, .22)); }
+  .globo .texto { max-width: 190px; padding: .4rem .85rem; border-radius: 16px; margin-top: -4px; background: #fff; border: 2px solid var(--cinta); outline: 1.5px dashed var(--cinta); outline-offset: -6px; padding: .6rem .95rem; color: #26376a; font-weight: 700; font-size: .92rem; line-height: 1.25; text-align: center; overflow-wrap: anywhere; box-shadow: 0 8px 18px rgba(12, 22, 62, .24); }
+
+  /* ───────── Tarjetas volteables ───────── */
+  .carril { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 1rem max(1.25rem, calc(50vw - 150px)) 1.75rem; }
+  .carril::-webkit-scrollbar { display: none; }
+  .carta { flex: 0 0 min(300px, 78vw); scroll-snap-align: center; aspect-ratio: 3 / 4.15; padding: 0; border: 0; background: none; perspective: 1200px; text-align: center; border-radius: 30px; }
+  .carta .giro { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .8s cubic-bezier(.3, .9, .3, 1); }
+  .carta[aria-pressed="true"] .giro { transform: rotateY(180deg); }
+  .cara { position: absolute; inset: 0; border-radius: 30px; overflow: hidden; display: flex; flex-direction: column; -webkit-backface-visibility: hidden; backface-visibility: hidden; background: var(--panel-solido); border: 1px solid var(--borde); box-shadow: 0 14px 30px rgba(9, 17, 48, .24); color: var(--texto); }
+  .cara .foto { width: 100%; aspect-ratio: 1.15; flex: none; }
+  .cara.atras { transform: rotateY(180deg); align-items: center; justify-content: center; gap: 1rem; padding: 1.6rem; background: var(--fondo); color: #26376a; }
+  .puntos { display: flex; justify-content: center; gap: .3rem; }
+  .puntos button { width: 32px; height: 32px; border: 0; background: none; display: grid; place-items: center; }
+  .puntos button::before { content: ""; width: 9px; height: 9px; border-radius: 9px; background: var(--texto-2); opacity: .5; transition: width .3s ease, opacity .3s ease; }
+  .puntos button[aria-current="true"]::before { width: 24px; opacity: 1; background: var(--acento); }
+  @media (min-width: 1000px) {
+    .carril { justify-content: center; gap: 1.75rem; overflow: visible; padding-inline: 1.25rem; }
+    .puntos { display: none; }
+  }
+
+  /* ───────── Ventanas: sorpresa y abrazo ───────── */
+  .ventana { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; overflow-y: auto; padding: 1.25rem; background: rgba(18, 28, 68, .9); animation: aparece .45s ease; }
+  @keyframes aparece { from { opacity: 0; } }
+  .nota { width: min(100%, 420px); border-radius: 34px; background: #fff; color: #26376a; box-shadow: 0 30px 70px rgba(5, 10, 34, .45); animation: sube .7s cubic-bezier(.2, 1.2, .4, 1); overflow: hidden; }
+  @keyframes sube { from { opacity: 0; transform: translateY(36px) scale(.94); } }
+  .nota .boton { background: #3f5cae; color: #fff; }
+  .nota .boton-2 { background: #eef4ff; color: #26376a; border-color: #c5d6f5; }
+  .marco { position: relative; width: min(100%, 520px, 68svh); aspect-ratio: 1; border-radius: 40px; overflow: hidden; border: 6px solid #fff; box-shadow: 0 30px 70px rgba(5, 10, 34, .45); }
+  .marco .foto { position: absolute; inset: 0; opacity: 0; transition: opacity 1.4s ease; }
+  .marco .foto.activa { opacity: 1; }
+  #toma1.activa > img { animation: acerca 6s ease-out both; transform-origin: 62% 60%; }
+  #toma2.activa > img { animation: abraza 6s ease-out both; transform-origin: 54% 32%; }
+  @keyframes acerca { from { transform: scale(1); } to { transform: scale(1.2); } }
+  @keyframes abraza { from { transform: scale(1.14); } to { transform: scale(1); } }
+
+  /* ───────── Estrella escondida y constelación ───────── */
+  #secreta { position: absolute; top: 17%; right: 14%; width: 52px; height: 52px; padding: 15px; border: 0; background: none; border-radius: 50%; }
+  #secreta svg { width: 100%; height: 100%; fill: #ffd05e; filter: drop-shadow(0 0 7px rgba(255, 208, 94, .95)); animation: brilla 2.8s ease-in-out infinite; }
+  [data-theme="alba"] #secreta svg { fill: #d98e12; }
+  @keyframes brilla { 50% { transform: scale(1.35) rotate(18deg); } }
+  #guardados ul { list-style: none; margin: .75rem auto 0; padding: 0; width: fit-content; max-width: 100%; text-align: left; }
+  #guardados li { position: relative; padding: .32rem 0 .32rem 2rem; overflow-wrap: anywhere; }
+  #guardados li::before { content: "★"; position: absolute; left: 0; width: 1.2rem; text-align: center; color: var(--acento); }
+  #guardados li:not(:last-child)::after { content: ""; position: absolute; left: .56rem; top: 1.75rem; bottom: -.3rem; border-left: 2px dotted var(--texto-2); opacity: .6; }
+
+  .dedica { display: flex; align-items: center; justify-content: center; gap: .5rem; margin: -.6rem 0 1.4rem; color: #475a8e; font-size: 1.05rem; }
+  .dedica svg { width: 32px; height: 28px; animation: joya 3.2s ease-in-out infinite; }
+  @keyframes joya { 50% { transform: translateY(-2px) scale(1.08); filter: drop-shadow(0 0 6px rgba(95, 166, 238, .9)); } }
+
+  /* ───────── Avisos ───────── */
+  #avisos { position: fixed; z-index: 100; left: 0; right: 0; bottom: calc(1.25rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: 0 1rem; pointer-events: none; }
+  .aviso { padding: .75rem 1.3rem; border-radius: 999px; background: #fff; color: #26376a; font-weight: 700; text-align: center; box-shadow: 0 12px 30px rgba(9, 17, 48, .3); transition: opacity .4s ease, transform .4s ease; animation: sube .45s ease; }
+  .aviso.fuera { opacity: 0; transform: translateY(12px); }
+
+  @media (max-width: 420px) { .musica span { display: none; } .musica { padding: 0 .85rem; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .flota, .lista-ya, #luces, #secreta svg, .dedica svg, .globo .vaiven, .globo .luz, .marco .foto > img { animation: none !important; }
+    .js .entra { transform: none; }
+    .carta .giro { transition-duration: .01s; }
+  }
+</style>
 </head>
-<body class="min-h-screen antialiased selection:bg-cloudMid selection:text-inkSoft">
 
-  <!-- Nieve tranquila cayendo en el fondo -->
-  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+<body>
+<script>document.documentElement.classList.add('js');</script>
 
-  <main class="w-full max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-14 sm:space-y-18">
+<!-- Fondo -->
+<div id="cielo" aria-hidden="true">
+  <img src="https://i.pinimg.com/736x/54/1f/31/541f3107fa5a75ef46abd54dddab8450.jpg" alt="" referrerpolicy="no-referrer" onload="imgOk(this)" onerror="imgFail(this)">
+  <div id="luces"></div>
+  <canvas id="nieve"></canvas>
+</div>
 
-    <!-- 1. PORTADA (HERO) -->
-    <section class="text-center">
-      <div class="rounded-[2.5rem] bg-creamWhite/75 backdrop-blur-md border-2 border-white/80 shadow-pastel p-6 sm:p-10 space-y-6">
-        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-creamWhite/90 border border-cloudMid shadow-sm text-inkSoft/90 text-xs sm:text-sm font-semibold">
-          <span>❄️</span>
-          <span>Navidad 2026 • Con cariño</span>
-          <span>✨</span>
-        </div>
-
-        <div class="space-y-3 max-w-xl mx-auto">
-          <h1 class="text-4xl sm:text-6xl font-bold text-inkSoft tracking-normal">
-            Feliz Navidad, Nini <span class="whitespace-nowrap">☁️❄️</span>
-          </h1>
-          <p class="text-base sm:text-lg text-inkSoft/85 font-medium leading-relaxed">
-            Un pequeño rincón pastel hecho con cariño para que pases unas fiestas tranquilas y bonitas.
-          </p>
-        </div>
-
-        <!-- Imagen principal directa -->
-        <div class="max-w-md sm:max-w-lg mx-auto pt-1">
-          <div class="rounded-[2rem] p-2.5 bg-creamWhite/90 border-4 border-white shadow-pastel">
-            <img
-              src="https://i.pinimg.com/736x/30/81/35/30813595b67e6f7e0773024510080fb5.jpg"
-              alt="Cinnamoroll navideño tierno"
-              class="w-full h-auto rounded-3xl object-cover"
-              onerror="this.src='https://placehold.co/600x600/e8f4fc/45617a?text=Feliz+Navidad+Nini';"
-            />
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. CARTA INTERACTIVA (SOBRE) -->
-    <section class="max-w-2xl mx-auto text-center space-y-5">
-      <button
-        id="envelope-toggle"
-        type="button"
-        aria-expanded="false"
-        aria-controls="letter-content"
-        class="envelope-btn w-full max-w-sm mx-auto rounded-3xl bg-gradient-to-br from-creamWhite via-cloudLight to-softLavender border-2 border-cloudMid p-6 sm:p-7 shadow-card flex flex-col items-center justify-center gap-3 cursor-pointer focus:outline-none focus:ring-4 focus:ring-cloudMid/70"
-      >
-        <div class="relative w-16 h-16 rounded-2xl bg-blushRose/55 border border-white flex items-center justify-center text-3xl animate-float shadow-sm">
-          <span id="envelope-icon">💌</span>
-          <span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-warmGold/90 text-creamWhite text-[10px] flex items-center justify-center shadow-sm">
-            ♥
-          </span>
-        </div>
-        <span id="envelope-label" class="font-display text-lg sm:text-xl font-medium text-inkSoft">
-          Toca para abrir tu cartita
-        </span>
+<div id="pagina">
+  <!-- Controles -->
+  <header class="barra">
+    <button id="musica" class="musica cristal" type="button" aria-pressed="false" aria-expanded="false" aria-controls="miniPlayer" aria-label="Cajita musical">
+      <svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg>
+      <svg class="pausa" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4.4" height="14" rx="1.6"/><rect x="13.6" y="5" width="4.4" height="14" rx="1.6"/></svg>
+      <span>Cajita musical</span>
+    </button>
+    <div class="temas cristal" role="group" aria-label="Atmósfera">
+      <button type="button" data-tema="noche" aria-pressed="true" aria-label="Noche">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="hidden md:inline">Noche</span>
       </button>
+      <button type="button" data-tema="alba" aria-pressed="false" aria-label="Alba pastel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 5v4M4.6 10.6l2 2M19.4 10.6l-2 2"/></svg><span class="hidden md:inline">Alba pastel</span>
+      </button>
+      <button type="button" data-tema="aurora" aria-pressed="false" aria-label="Aurora">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19c1-7 3-11 5-11s2 5 4 5 3-6 7-9M9 20c1-3 2-4 4-4s4-2 6-6"/></svg><span class="hidden md:inline">Aurora</span>
+      </button>
+    </div>
+  </header>
 
-      <!-- Nota tierna desplegable -->
-      <div id="letter-content" class="letter-container">
-        <div class="mt-2 rounded-3xl bg-creamWhite/95 border-2 border-blushRose/70 p-6 sm:p-8 shadow-pastel text-center space-y-4">
-          <p class="font-display text-xl sm:text-2xl text-warmGold">
-            Para ti, Nini ☁️
-          </p>
-          <p class="text-base sm:text-lg text-inkSoft/90 leading-relaxed font-medium">
-            Deseo de corazón que esta Navidad te regale mucha calma, abrazos bonitos y momentos llenos de luz. Que puedas descansar rico, disfrutar las cosas simples que te gustan y cerrar este año tranquila, sintiendo que lo que viene trae cosas lindas para ti.
-          </p>
-          <!-- Firma discreta con logo SVG de joya y adornos suaves -->
-          <div class="pt-2 flex flex-col items-center justify-center gap-2">
-            <div class="flex items-center gap-2 text-warmGold/75 text-xs">
-              <span>✦</span>
-              <span class="w-10 h-px bg-warmGold/35"></span>
-              <span>❄</span>
-              <span class="w-10 h-px bg-warmGold/35"></span>
-              <span>✦</span>
-            </div>
-            <p class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cloudLight/70 border border-white text-sm sm:text-base text-inkSoft/85 font-semibold shadow-sm">
-              <span>Con cariño de</span>
-              <svg
-                class="w-5 h-5 inline-block text-cloudSky drop-shadow-sm"
-                viewBox="0 0 24 24"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-label="Joya"
-                role="img"
-              >
-                <path d="M6 3H18L22 9L12 21L2 9L6 3Z" fill="#9acdf0" stroke="#45617a" stroke-width="1.5" stroke-linejoin="round" />
-                <path d="M2 9H22" stroke="#ffffff" stroke-width="1.4" />
-                <path d="M12 21L8.5 9L10.5 3" stroke="#e8f4fc" stroke-width="1.2" stroke-linejoin="round" />
-                <path d="M12 21L15.5 9L13.5 3" stroke="#e8f4fc" stroke-width="1.2" stroke-linejoin="round" />
-                <circle cx="12" cy="7" r="1" fill="#ffffff" />
-              </svg>
-              <span class="text-warmGold">✨</span>
-            </p>
+  <div id="miniPlayer" class="cristal" role="group" aria-label="Reproductor de canciones" hidden>
+    <div class="video"><div id="ytFrame"></div></div>
+    <div class="pista">
+      <button id="ytPrev" type="button" aria-label="Canción anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <span id="ytTitulo" aria-live="polite"></span>
+      <button id="ytNext" type="button" aria-label="Siguiente canción"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+  </div>
+
+  <main>
+    <!-- 1 · Portada -->
+    <section class="escena" id="portada">
+      <div class="entra w-full max-w-5xl flex flex-col md:flex-row-reverse items-center justify-center gap-8 md:gap-16">
+        <div class="flota shrink-0">
+          <div class="foto retrato">
+            <img src="https://i.pinimg.com/736x/8a/22/cc/8a22ccc2df65e122b0414d37a9345087.jpg" alt="Cinnamoroll con gorro azul y una estrella brillante, junto a un árbol de Navidad y un castillo nevado" referrerpolicy="no-referrer" fetchpriority="high" onload="imgOk(this)" onerror="imgFail(this)">
           </div>
+        </div>
+        <div class="text-center md:text-left max-w-lg">
+          <h1>Cinnamoroll Christmas</h1>
+          <p class="suave text-lg md:text-xl mt-5 mb-7 leading-relaxed">Un ratito de nieve y nubes para cerrar el año con calma. Toca el cielo y mira qué pasa.</p>
+          <a class="boton" href="#nevado">Entrar a la nieve</a>
+          <p class="suave text-sm mt-4">La cajita musical está arriba, a la izquierda 🎵</p>
         </div>
       </div>
     </section>
 
-    <!-- 3. GALERÍA DE 3 DESEOS NAVIDEÑOS -->
-    <section class="space-y-7">
-      <div class="text-center space-y-1.5">
-        <h2 class="text-2xl sm:text-3xl font-semibold text-inkSoft">
-          Tres deseos para ti ☁️
-        </h2>
-        <p class="text-sm sm:text-base text-inkSoft/75 font-medium">
-          Pequeños deseos suaves para acompañarte estas fiestas.
-        </p>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-6">
-        <!-- Tarjeta 1: Calma y descanso -->
-        <article class="wish-card rounded-3xl bg-creamWhite/85 backdrop-blur-sm border-2 border-white/80 p-4 shadow-card flex flex-col">
-          <div class="rounded-2xl overflow-hidden bg-cloudLight/60 aspect-square mb-4 border border-white">
-            <img
-              src="https://i.pinimg.com/736x/bf/e6/92/bfe6923bdf254dcd5101401458f9a2c2.jpg"
-              alt="Cinnamoroll bajo un cielo tranquilo"
-              class="w-full h-full object-cover"
-              onerror="this.src='https://placehold.co/500x500/e8f4fc/45617a?text=Calma+y+descanso';"
-            />
+    <!-- 2 · Globo de nieve -->
+    <section class="escena" id="nevado">
+      <div class="entra w-full max-w-xl flex flex-col items-center text-center gap-7">
+        <h2>Agita el globo de nieve</h2>
+        <button id="bola" type="button" aria-label="Agitar el globo de nieve">
+          <div class="esfera">
+            <img src="https://i.pinimg.com/736x/db/34/67/db3467d6dae697e5dda3d9534200e402.jpg" alt="Cinnamoroll con gorro y bufanda celestes, saludando" referrerpolicy="no-referrer" onload="imgOk(this)" onerror="imgFail(this)">
+            <canvas id="nieveBola" aria-hidden="true"></canvas>
           </div>
-          <h3 class="font-display text-2xl font-bold text-inkSoft mb-1.5 text-center">
-            Calma y descanso
-          </h3>
-          <p class="text-sm text-inkSoft/85 leading-relaxed text-center flex-1">
-            Que estas fiestas te traigan noches serenas, descanso rico y mañanas llenas de paz.
-          </p>
-        </article>
-
-        <!-- Tarjeta 2: Sonrisas y ternura -->
-        <article class="wish-card rounded-3xl bg-creamWhite/85 backdrop-blur-sm border-2 border-white/80 p-4 shadow-card flex flex-col">
-          <div class="rounded-2xl overflow-hidden bg-softLavender/60 aspect-square mb-4 border border-white">
-            <img
-              src="https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcRfRSqb4YkVeQ9c44blVwE626pw2c1bq6Cvol6sv5W84sY_U4Nn"
-              alt="Cinnamoroll feliz y tierno"
-              class="w-full h-full object-cover"
-              onerror="this.src='https://placehold.co/500x500/f4eefc/45617a?text=Sonrisas+y+ternura';"
-            />
-          </div>
-          <h3 class="font-display text-2xl font-bold text-inkSoft mb-1.5 text-center">
-            Sonrisas y ternura
-          </h3>
-          <p class="text-sm text-inkSoft/85 leading-relaxed text-center flex-1">
-            Que no falten momentos bonitos, alegrías chiquitas y dulces sorpresas en tu día.
-          </p>
-        </article>
-
-        <!-- Tarjeta 3: Un año lindo -->
-        <article class="wish-card rounded-3xl bg-creamWhite/85 backdrop-blur-sm border-2 border-white/80 p-4 shadow-card flex flex-col">
-          <div class="rounded-2xl overflow-hidden bg-softLavender/60 aspect-square mb-4 border border-white">
-            <img
-              src="https://i.pinimg.com/1200x/3c/54/39/3c5439e445e1abea3a8d869e7993aaee.jpg"
-              alt="Cinnamoroll rodeado de estrellas pastel"
-              class="w-full h-full object-cover"
-              onerror="this.src='https://placehold.co/500x500/f4eefc/45617a?text=Un+año+lindo';"
-            />
-          </div>
-          <h3 class="font-display text-2xl font-bold text-inkSoft mb-1.5 text-center">
-            Un año lindo
-          </h3>
-          <p class="text-sm text-inkSoft/85 leading-relaxed text-center flex-1">
-            Que el nuevo año sea luminoso y suave, lleno de momentos bonitos y cosas buenas para ti.
-          </p>
-        </article>
-      </div>
-    </section>
-
-    <!-- 4. CIERRE INTERACTIVO (ABRAZO VIRTUAL) -->
-    <section class="max-w-xl mx-auto">
-      <div class="rounded-[2rem] bg-creamWhite/80 backdrop-blur-md border-2 border-white p-7 sm:p-9 shadow-pastel text-center space-y-5">
-        <p class="font-display text-2xl sm:text-3xl font-bold text-inkSoft">
-          Un último detallito antes de irte ✨
-        </p>
-
-        <button
-          id="hug-btn"
-          type="button"
-          class="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-gradient-to-r from-cloudSky via-cloudMid to-blushRose text-inkSoft font-body font-bold text-base sm:text-lg shadow-card border-2 border-white hover:scale-105 active:scale-95 transition-transform duration-200 cursor-pointer focus:outline-none focus:ring-4 focus:ring-cloudMid/70"
-        >
-          <span>Recibir un abrazo virtual 🤍</span>
+          <div class="base"></div>
         </button>
+        <p id="fraseBola" class="fredoka text-xl min-h-[3.5rem] max-w-sm" aria-live="polite">Hay un mensajito esperando entre los copos.</p>
+        <button id="agitar" class="boton" type="button">Agitar</button>
+      </div>
+    </section>
 
-        <!-- Secuencia animada del abrazo virtual -->
-        <div id="hug-stage" class="hidden space-y-4 pt-2">
-          <!-- Escena 1: Acercamiento -->
-          <div id="hug-approach-wrap" class="max-w-xs sm:max-w-sm mx-auto rounded-3xl overflow-hidden bg-creamWhite/95 border-4 border-white shadow-pastel p-2">
-            <img
-              id="hug-approach-img"
-              src="https://i.pinimg.com/1200x/b1/57/47/b1574772af4142bc01ee4ccd92ffab52.jpg"
-              alt="Acercándose para dar un abrazo"
-              class="w-full h-auto rounded-2xl object-cover"
-              onerror="this.src='https://placehold.co/500x500/e8f4fc/45617a?text=Abrazito...';"
-            />
-          </div>
+    <!-- 3 · Deseos -->
+    <section class="escena" id="deseos">
+      <div class="entra cristal w-full max-w-lg rounded-[34px] p-6 sm:p-9 text-center">
+        <h2>Suelta tres deseos</h2>
+        <p class="suave mt-3 mb-6 leading-relaxed">Cada uno sube en su propio globo. Cuando el tercero llegue al cielo, se abre una sorpresa.</p>
 
-          <!-- Escena 2: Abrazados en tamaño normal -->
-          <div id="hug-final-wrap" class="hidden max-w-xs sm:max-w-sm mx-auto rounded-3xl overflow-hidden bg-creamWhite/95 border-4 border-white shadow-pastel p-2">
-            <img
-              src="https://i.pinimg.com/1200x/77/c6/9d/77c69de30ba993830e87cdeb186401ad.jpg"
-              alt="Abrazo virtual de Cinnamoroll"
-              class="w-full h-auto rounded-2xl object-cover"
-              onerror="this.src='https://placehold.co/500x500/f4eefc/45617a?text=Abrazo+virtual';"
-            />
-          </div>
+        <form id="formDeseo" class="flex flex-col gap-3" autocomplete="off">
+          <label class="sr-only" for="deseo">Tu deseo</label>
+          <input id="deseo" class="campo" type="text" maxlength="48" placeholder="Escribe un deseo cortito" enterkeyhint="send">
+          <button class="boton" type="submit">Soltar globo</button>
+        </form>
+
+        <p class="suave text-sm mt-6 mb-3">O elige uno de estos</p>
+        <div id="rapidos">
+          <button class="boton-2" type="button">Que nunca pierdas tu luz</button>
+          <button class="boton-2" type="button">Abrazos que se queden</button>
+          <button class="boton-2" type="button">Un año lleno de magia</button>
+          <button class="boton-2" type="button">Que tus días brillen bonito</button>
+          <button class="boton-2" type="button">Paz en tu corazoncito</button>
         </div>
 
-        <div
-          id="hug-message"
-          class="hidden max-w-md mx-auto rounded-2xl bg-creamWhite/95 border border-warmGold/40 px-5 py-3.5 text-sm sm:text-base text-inkSoft font-semibold shadow-sm"
-          role="status"
-          aria-live="polite"
-        >
-          ¡Abrazo suave enviado para ti, Nini! Que tengas una muy linda Navidad ✨💙
+        <div class="mt-7 flex flex-col items-center gap-2">
+          <div class="flex gap-2" aria-hidden="true" id="estrellas">
+            <svg class="estrella" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4-5.7-3.1-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>
+            <svg class="estrella" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4-5.7-3.1-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>
+            <svg class="estrella" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4-5.7-3.1-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>
+          </div>
+          <p id="cuenta" class="suave" aria-live="polite">0 de 3 deseos</p>
+          <button id="abrirSorpresa" class="boton mt-2" type="button" disabled>Sorpresa cerrada</button>
         </div>
 
-        <!-- Agradecimiento silencioso con Cinna 🥹 -->
-        <div
-          id="hug-thanks"
-          class="hidden max-w-xs mx-auto rounded-3xl bg-creamWhite/90 border-2 border-blushRose/60 p-4 shadow-card space-y-2.5"
-        >
-          <div class="rounded-2xl overflow-hidden bg-cloudLight/60 border border-white">
-            <img
-              src="https://i.pinimg.com/1200x/00/69/a4/0069a45d95bc67b99c21e7ce978856f5.jpg"
-              alt="Cinnamoroll agradeciendo emocionado"
-              class="w-full h-auto object-cover"
-              onerror="this.src='https://placehold.co/400x300/fffdf9/45617a?text=Gracias+%F0%9F%A5%B9';"
-            />
-          </div>
-          <p class="text-sm sm:text-base text-inkSoft/90 font-semibold">
-            Gracias por estar aquí y por ver esto 🤍✨
-          </p>
+        <div id="guardados" class="mt-7" hidden>
+          <h3 class="text-xl font-medium">Tu constelación de deseos</h3>
+          <ul></ul>
+          <button id="borrarDeseos" class="suave underline underline-offset-4 text-sm mt-3 min-h-[44px] px-4" type="button">Empezar de nuevo</button>
         </div>
       </div>
     </section>
 
+    <!-- 4 · Tarjetas -->
+    <section class="escena" id="tarjetas" style="padding-inline:0">
+      <div class="entra w-full">
+        <div class="text-center px-5">
+          <h2>Tres deseos para ti</h2>
+          <p class="suave mt-3">Toca una tarjeta para darle la vuelta.</p>
+        </div>
+        <div class="carril" id="carril">
+          <button class="carta" type="button" aria-pressed="false" style="--fondo:linear-gradient(165deg,#d9e8ff,#dcd9ff)">
+            <span class="giro">
+              <span class="cara">
+                <span class="foto block"><img src="https://i.pinimg.com/736x/bf/e6/92/bfe6923bdf254dcd5101401458f9a2c2.jpg" alt="Cinnamoroll descansando sobre una nube de noche" loading="lazy" referrerpolicy="no-referrer" onload="imgOk(this)" onerror="imgFail(this)"></span>
+                <span class="fredoka text-2xl m-auto px-5">Calma y descanso</span>
+              </span>
+              <span class="cara atras">
+                <span class="fredoka text-2xl">Calma y descanso</span>
+                <span class="leading-relaxed text-[1.05rem]">Que tengas mañanas sin prisa, una brisa fresquita y noches en las que dormir sea fácil. Lo pendiente puede esperar un poquito.</span>
+              </span>
+            </span>
+          </button>
+
+          <button class="carta" type="button" aria-pressed="false" style="--fondo:linear-gradient(165deg,#ffe3ee,#e6dcff)">
+            <span class="giro">
+              <span class="cara">
+                <span class="foto block"><img src="https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcRfRSqb4YkVeQ9c44blVwE626pw2c1bq6Cvol6sv5W84sY_U4Nn" alt="Cinnamoroll volando con tres globos de colores" loading="lazy" referrerpolicy="no-referrer" style="object-position:50% 74%" onload="imgOk(this)" onerror="imgFail(this)"></span>
+                <span class="fredoka text-2xl m-auto px-5">Sonrisas y ternura</span>
+              </span>
+              <span class="cara atras">
+                <span class="fredoka text-2xl">Sonrisas y ternura</span>
+                <span class="leading-relaxed text-[1.05rem]">Que te encuentres con risas de las que salen sin avisar, gente amable y detalles chiquitos que te alegren el día.</span>
+              </span>
+            </span>
+          </button>
+
+          <button class="carta" type="button" aria-pressed="false" style="--fondo:linear-gradient(165deg,#fff1cf,#d8eaff)">
+            <span class="giro">
+              <span class="cara">
+                <span class="foto block"><img src="https://i.pinimg.com/1200x/3c/54/39/3c5439e445e1abea3a8d869e7993aaee.jpg" alt="Cinnamoroll volando entre nubes al amanecer" loading="lazy" referrerpolicy="no-referrer" style="object-position:58% 50%" onload="imgOk(this)" onerror="imgFail(this)"></span>
+                <span class="fredoka text-2xl m-auto px-5">Un año lindo</span>
+              </span>
+              <span class="cara atras">
+                <span class="fredoka text-2xl">Un año lindo</span>
+                <span class="leading-relaxed text-[1.05rem]">Que el año que empieza te trate con cariño, te dé tiempo para lo que disfrutas y te traiga buenas noticias.</span>
+              </span>
+            </span>
+          </button>
+        </div>
+        <div class="puntos" id="puntos">
+          <button type="button" aria-label="Ver tarjeta 1" aria-current="true"></button>
+          <button type="button" aria-label="Ver tarjeta 2"></button>
+          <button type="button" aria-label="Ver tarjeta 3"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 · Abrazo -->
+    <section class="escena" id="abrazo" style="position:relative">
+      <button id="secreta" type="button" aria-label="Una estrella que brilla más que las demás">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"/></svg>
+      </button>
+      <div class="entra w-full max-w-md text-center">
+        <h2>Queda un abrazo por entregar</h2>
+        <p class="suave text-lg mt-4 mb-8 leading-relaxed">Es virtual, suavecito y sin apuro. Ábrelo cuando quieras.</p>
+        <button id="darAbrazo" class="boton" type="button">Recibir el abrazo</button>
+      </div>
+    </section>
   </main>
+</div>
 
-  <footer class="w-full py-8 px-4 text-center">
-    <p class="text-xs sm:text-sm text-inkSoft/65 font-medium tracking-wide">
-      Hecho con cariño para Nini • Navidad 2026
-    </p>
-  </footer>
+<!-- Sorpresa secreta -->
+<div class="ventana" id="sorpresa" role="dialog" aria-modal="true" aria-labelledby="tituloSorpresa" hidden>
+  <div class="nota p-8 text-center">
+    <svg viewBox="0 0 120 84" class="w-28 mx-auto mb-4" aria-hidden="true">
+      <rect x="10" y="18" width="100" height="62" rx="12" fill="#cfe2ff"/>
+      <path d="M12 26l48 34 48-34" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M60 2l4.4 10.6L75 17l-10.6 4.4L60 32l-4.4-10.6L45 17l10.6-4.4z" fill="#ffd978"/>
+    </svg>
+    <h2 id="tituloSorpresa" style="font-size:1.8rem">Tus deseos ya están arriba</h2>
+    <p class="mt-4 mb-7 leading-relaxed text-lg">Gracias por tomarte este ratito y por compartir tus deseos con las nubes. Que el cierre de año te encuentre con descanso, un heladito rico y motivos para sonreír.</p>
+    <button class="boton" type="button" data-cerrar>Guardar la nota</button>
+  </div>
+</div>
 
-  <script>
-    /**
-     * Nieve sutil y tranquila en el fondo
-     */
-    (function initSnow() {
-      const canvas = document.getElementById('snow-canvas');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      let width = 0;
-      let height = 0;
-      let flakes = [];
+<!-- Deseo escondido -->
+<div class="ventana" id="escondido" role="dialog" aria-modal="true" aria-labelledby="textoEscondido" hidden>
+  <div class="nota p-8 text-center">
+    <svg viewBox="0 0 24 24" class="w-14 mx-auto mb-4" fill="#ffd05e" aria-hidden="true"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"/></svg>
+    <p id="textoEscondido" class="fredoka text-2xl leading-snug mb-7">Encontraste el deseo escondido: que todo lo bonito te encuentre en el 2027 ✨</p>
+    <button class="boton" type="button" data-cerrar>Seguir mirando el cielo</button>
+  </div>
+</div>
 
-      function resize() {
-        width = canvas.width = window.innerWidth;
-        height = canvas.height = window.innerHeight;
-        const count = Math.min(Math.floor(width / 18), 70);
-        flakes = Array.from({ length: count }, () => ({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          r: Math.random() * 2.6 + 1.1,
-          speedY: Math.random() * 0.55 + 0.22,
-          speedX: (Math.random() - 0.5) * 0.3,
-          opacity: Math.random() * 0.5 + 0.35,
-        }));
+<!-- Secuencia del abrazo -->
+<div class="ventana" id="secuencia" role="dialog" aria-modal="true" aria-label="Abrazo virtual" hidden>
+  <div id="tomas" class="w-full flex flex-col items-center gap-6 text-center" style="color:#f3f8ff">
+    <div class="marco">
+      <div class="foto" id="toma1"><img src="https://i.pinimg.com/1200x/b1/57/47/b1574772af4142bc01ee4ccd92ffab52.jpg" alt="Cinnamoroll acercándose" referrerpolicy="no-referrer" onload="imgOk(this)" onerror="imgFail(this)"></div>
+      <div class="foto" id="toma2"><img src="https://i.pinimg.com/1200x/77/c6/9d/77c69de30ba993830e87cdeb186401ad.jpg" alt="Cinnamoroll recibiendo un abrazo con los ojitos cerrados" referrerpolicy="no-referrer" onload="imgOk(this)" onerror="imgFail(this)"></div>
+    </div>
+    <p id="textoToma" class="fredoka text-2xl min-h-[2rem]" aria-live="polite"></p>
+    <button id="siguienteToma" type="button" class="boton-2" style="background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.4)">Siguiente</button>
+  </div>
+
+  <div id="gracias" class="nota text-center" hidden>
+    <div class="foto" style="aspect-ratio:1/.92">
+      <img src="https://i.pinimg.com/1200x/00/69/a4/0069a45d95bc67b99c21e7ce978856f5.jpg" alt="Unas manos apretando con cariño los cachetes de Cinnamoroll" referrerpolicy="no-referrer" style="object-position:50% 40%" onload="imgOk(this)" onerror="imgFail(this)">
+    </div>
+    <div class="p-7">
+      <p class="fredoka text-2xl leading-snug mb-6" id="textoGracias" tabindex="-1" style="outline:none">Hice esto pensando en sacarte una sonrisa hoy. Gracias por estar aquí 🤍</p>
+      <p class="dedica" role="img" aria-label="Con cariño, de una joya">con cariño de
+        <svg viewBox="0 0 48 42" aria-hidden="true">
+          <path d="M12 3h24l10 13H2z" fill="#a9d8ff"/><path d="M2 16h44L24 40z" fill="#5fa6ee"/>
+          <path d="M12 3l5 13H2z" fill="#cdeaff"/><path d="M36 3l-5 13h15z" fill="#7fbdf5"/><path d="M24 3l7 13H17z" fill="#ecf8ff"/>
+          <path d="M17 16h14l-7 24z" fill="#8cc7fa"/><path d="M2 16h15l7 24z" fill="#74b5f3"/>
+          <path d="M12 3h24l10 13-22 24L2 16zM2 16h44M12 3l5 13 7-13 7 13 5-13M17 16l7 24 7-24" fill="none" stroke="#2f5fae" stroke-width="1.5" stroke-linejoin="round"/>
+        </svg>
+      </p>
+      <div class="flex flex-wrap justify-center gap-3">
+        <button class="boton" type="button" data-cerrar>Volver a la nieve</button>
+        <button class="boton-2" type="button" id="otraVez">Otro abrazo</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Capas por delante de toda la interfaz -->
+<div id="globos" aria-hidden="true"></div>
+<canvas id="destellos" aria-hidden="true"></canvas>
+<div id="avisos" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ═════════ PERSONALIZA AQUÍ ═════════
+     NOMBRE: su nombre o apodo; aparece solo en la tarjeta final. Vacío = no se muestra.
+     GUIÑO:  una frase muy suya; sale la segunda vez que agita el globo. Vacío = no se muestra. */
+  const NOMBRE = 'Nini';
+  const GUIÑO  = '';
+
+  const $  = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const azar = (a, b) => a + Math.random() * (b - a);
+  const elige = lista => lista[Math.floor(Math.random() * lista.length)];
+  const pocoMovimiento = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
+
+  /* ───────── Avisos ───────── */
+  function aviso(texto) {
+    const caja = $('#avisos');
+    while (caja.children.length > 1) caja.firstChild.remove();
+    const el = document.createElement('div');
+    el.className = 'aviso';
+    el.textContent = texto;
+    caja.append(el);
+    setTimeout(() => el.classList.add('fuera'), 2600);
+    setTimeout(() => el.remove(), 3100);
+  }
+
+  /* ───────── Atmósferas ───────── */
+  const temas = {
+    noche:  { barra: '#1b2958', copo: '255,255,255', estrellas: 1 },
+    alba:   { barra: '#d5e9ff', copo: '132,164,226', estrellas: .3 },
+    aurora: { barra: '#101b44', copo: '235,255,250', estrellas: 1 }
+  };
+  let tema = temas.noche;
+
+  function ponerTema(nombre) {
+    if (!temas[nombre]) return;
+    tema = temas[nombre];
+    document.documentElement.dataset.theme = nombre;
+    $('meta[name="theme-color"]').content = tema.barra;
+    $$('[data-tema]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tema === nombre));
+    try { localStorage.setItem('atmosfera', nombre); } catch (e) { /* sin almacenamiento */ }
+    if (pocoMovimiento) pintarCielo(0);
+  }
+  $$('[data-tema]').forEach(b => b.addEventListener('click', () => ponerTema(b.dataset.tema)));
+
+  /* ───────── Cielo: nieve y estrellas ───────── */
+  const lienzo = $('#nieve'), cx = lienzo.getContext('2d');
+  let W = 0, H = 0, copos = [], estrellas = [], tormenta = 0;
+
+  function medirCielo() {
+    const w = lienzo.clientWidth, h = lienzo.clientHeight;
+    if (w === W && h === H) return;
+    W = w; H = h;
+    const d = Math.min(dpr(), 1.5);
+    lienzo.width = W * d; lienzo.height = H * d;
+    cx.setTransform(d, 0, 0, d, 0, 0);
+    const n = Math.min(110, Math.round(W * H / 9000));
+    copos = Array.from({ length: n }, () => ({
+      x: azar(0, W), y: azar(0, H), r: azar(1, 3.4), v: azar(14, 40), f: azar(0, 6.28), a: azar(.35, .9)
+    }));
+    estrellas = Array.from({ length: Math.round(n * .7) }, () => ({
+      x: azar(0, W), y: azar(0, H * .72), r: azar(.6, 1.7), f: azar(0, 6.28), v: azar(.6, 1.8), cruz: Math.random() < .16
+    }));
+    if (pocoMovimiento) pintarCielo(0);
+  }
+
+  function pintarCielo(t, dt = 0) {
+    cx.clearRect(0, 0, W, H);
+    for (const e of estrellas) {
+      const brillo = (.35 + .65 * Math.abs(Math.sin(t * e.v * .7 + e.f))) * tema.estrellas;
+      cx.fillStyle = `rgba(255,244,205,${brillo})`;
+      if (e.cruz) { estrella(cx, e.x, e.y, e.r * 4, 4, .22); cx.fill(); }
+      else { cx.beginPath(); cx.arc(e.x, e.y, e.r, 0, 6.283); cx.fill(); }
+    }
+    // Al agitar el globo, la nieve de toda la página se acelera y luego se calma.
+    tormenta *= Math.exp(-dt * .9);
+    for (const c of copos) {
+      c.y += c.v * (1 + tormenta * 7) * dt;
+      c.x += (Math.sin(t * .6 + c.f) * 10 + sentido * tormenta * c.r * 55) * dt;
+      if (c.x > W + 5) c.x = -5; else if (c.x < -5) c.x = W + 5;
+      if (c.y > H + 5) { c.y = -5; c.x = azar(0, W); }
+      cx.fillStyle = `rgba(${tema.copo},${c.a})`;
+      cx.beginPath(); cx.arc(c.x, c.y, c.r, 0, 6.283); cx.fill();
+    }
+  }
+
+  function estrella(c, x, y, r, puntas, hondura, giro = 0) {
+    c.beginPath();
+    for (let i = 0; i < puntas * 2; i++) {
+      const q = i % 2 ? r * hondura : r, a = giro - Math.PI / 2 + i * Math.PI / puntas;
+      c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+    }
+    c.closePath();
+  }
+
+  /* ───────── Destellos al tocar ───────── */
+  const capa = $('#destellos'), dx = capa.getContext('2d');
+  const colores = ['#ffe7a3', '#ffffff', '#bfe0ff', '#e0d2ff', '#ffd3e2'];
+  let chispas = [], lluviaHasta = 0;
+
+  function medirDestellos() {
+    const d = dpr();
+    capa.width = innerWidth * d; capa.height = innerHeight * d;
+    dx.setTransform(d, 0, 0, d, 0, 0);
+  }
+
+  function chispa(x, y, extra) {
+    if (chispas.length > 160) return;
+    chispas.push(Object.assign({
+      x, y, vx: azar(-130, 130), vy: azar(-190, 20), g: 170, r: azar(5, 12), giro: azar(0, 6), vg: azar(-3, 3),
+      vida: 0, dura: azar(.8, 1.4), color: elige(colores), tipo: elige(['estrella', 'estrella', 'copo', 'nube'])
+    }, extra));
+  }
+  function estallido(x, y, n = 12) { for (let i = 0; i < (pocoMovimiento ? 4 : n); i++) chispa(x, y); }
+
+  function dibujarChispa(p) {
+    dx.globalAlpha = Math.max(0, Math.min(1, p.vida * 8, (p.dura - p.vida) * 2.5));
+    dx.fillStyle = dx.strokeStyle = p.color;
+    if (p.tipo === 'estrella') { estrella(dx, p.x, p.y, p.r, 5, .5, p.giro); dx.fill(); }
+    else if (p.tipo === 'copo') {
+      dx.lineWidth = 2; dx.lineCap = 'round'; dx.beginPath();
+      for (let i = 0; i < 3; i++) {
+        const a = p.giro + i * Math.PI / 3, c = Math.cos(a) * p.r, s = Math.sin(a) * p.r;
+        dx.moveTo(p.x - c, p.y - s); dx.lineTo(p.x + c, p.y + s);
       }
+      dx.stroke();
+    } else {
+      dx.beginPath();
+      for (const [ox, oy, q] of [[-.8, .15, .55], [0, -.2, .8], [.85, .15, .5]]) {
+        dx.moveTo(p.x + ox * p.r + q * p.r, p.y + oy * p.r);
+        dx.arc(p.x + ox * p.r, p.y + oy * p.r, q * p.r, 0, 6.283);
+      }
+      dx.fill();
+    }
+  }
 
-      function draw() {
-        ctx.clearRect(0, 0, width, height);
-        for (const f of flakes) {
-          ctx.beginPath();
-          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
-          ctx.shadowBlur = 4;
-          ctx.shadowColor = 'rgba(154, 205, 240, 0.55)';
-          ctx.fill();
+  let capaSucia = false;
+  function pasoDestellos(ahora, dt) {
+    if (ahora < lluviaHasta && Math.random() < dt * 22) {
+      chispa(azar(0, innerWidth), -15, { vx: azar(-18, 18), vy: azar(90, 170), g: 10, dura: azar(4, 6), r: azar(5, 11) });
+    }
+    if (!chispas.length && !capaSucia) return;
+    dx.clearRect(0, 0, innerWidth, innerHeight);
+    chispas = chispas.filter(p => (p.vida += dt) < p.dura && p.y < innerHeight + 30);
+    for (const p of chispas) {
+      p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.giro += p.vg * dt;
+      dibujarChispa(p);
+    }
+    dx.globalAlpha = 1;
+    capaSucia = chispas.length > 0;
+  }
 
-          f.y += f.speedY;
-          f.x += f.speedX;
+  // Solo cuenta como toque si el dedo casi no se movió: así el scroll no lanza destellos.
+  let toque = null;
+  addEventListener('pointerdown', e => { toque = { x: e.clientX, y: e.clientY }; }, { passive: true });
+  addEventListener('pointerup', e => {
+    if (!toque || Math.hypot(e.clientX - toque.x, e.clientY - toque.y) > 10) return;
+    if (e.target.closest && e.target.closest('button, a, input, label')) return;
+    estallido(e.clientX, e.clientY);
+  }, { passive: true });
 
-          if (f.y > height + 6) {
-            f.y = -6;
-            f.x = Math.random() * width;
+  /* ───────── Globo de nieve ───────── */
+  const bola = $('#bola'), cb = $('#nieveBola'), bx = cb.getContext('2d');
+  let R = 0, energia = 0, sentido = 1, granos = [], bolaVisible = false;
+  const frasesBola = [
+    'Que esta noche se sienta ligera.',
+    'Un paso a la vez también es avanzar.',
+    'Que nunca te falte algo bien heladito en estos días de sol.',
+    'Descansar también cuenta como plan.',
+    'Que mañana amanezca con buena luz.'
+  ];
+  if (GUIÑO) frasesBola.splice(1, 0, GUIÑO);
+  if (NOMBRE) $('#textoGracias').textContent = `Hice esto pensando en sacarte una sonrisa hoy, ${NOMBRE}. Gracias por estar aquí 🤍`;
+  let iFrase = -1;
+
+  function medirBola() {
+    const lado = cb.clientWidth;
+    if (!lado) return;
+    const d = dpr();
+    cb.width = cb.height = lado * d;
+    bx.setTransform(d, 0, 0, d, lado / 2 * d, lado / 2 * d);   // origen en el centro de la esfera
+    R = lado / 2;
+    if (!granos.length) granos = Array.from({ length: 550 }, (_, i) => {
+      const a = azar(0, 6.28), q = Math.sqrt(Math.random()) * .92;
+      return { x: Math.cos(a) * q, y: Math.sin(a) * q, vx: 0, vy: 0, r: azar(.008, .02), f: azar(0, 6.28), cae: azar(.1, .24), extra: i >= 130 };
+    });
+    pintarBola();
+  }
+
+  // Física en unidades del radio: remolino que se apaga, gravedad suave y borde curvo.
+  function pasoBola(t, dt) {
+    energia *= Math.exp(-dt * .62);
+    const rafaga = Math.min(1, energia * 1.6);
+    for (const g of granos) {
+      if (g.extra && rafaga < .02) continue;
+      const d = Math.hypot(g.x, g.y) || .001;
+      const tx = -g.y / d * sentido, ty = g.x / d * sentido;
+      const mx = tx * energia * 2.2 + Math.sin(t * 2.3 + g.f) * (.05 + energia * .7);
+      const my = ty * energia * 2.2 + g.cae + Math.cos(t * 2.9 + g.f * 2) * energia * .7;
+      const k = Math.min(1, dt * 4);
+      g.vx += (mx - g.vx) * k; g.vy += (my - g.vy) * k;
+      g.x += g.vx * dt; g.y += g.vy * dt;
+      const n = Math.hypot(g.x, g.y);
+      if (n > .95) {
+        g.x *= .95 / n; g.y *= .95 / n;
+        // Los copos posados vuelven a caer de a pocos para que siempre nieve un poco.
+        if (energia < .15 && g.y > .5 && Math.random() < dt * .16) {
+          g.x = azar(-.45, .45); g.y = -.88; g.vx = g.vy = 0;
+        }
+      }
+    }
+  }
+  function pintarBola() {
+    bx.clearRect(-R, -R, R * 2, R * 2);
+    // Montículo de nieve al fondo
+    bx.fillStyle = 'rgba(255,255,255,.94)';
+    bx.beginPath(); bx.ellipse(0, R * 1.02, R * .95, R * .3, 0, 0, 6.283); bx.fill();
+    bx.fillStyle = '#fff'; bx.strokeStyle = 'rgba(96,136,206,.45)'; bx.lineWidth = .8;
+    // Los 130 de siempre y, al agitar, la ráfaga que se desvanece sola. Un trazo por grupo: rápido en celular.
+    for (const extra of [false, true]) {
+      const alfa = extra ? Math.min(1, energia * 1.6) : 1;
+      if (alfa < .02) continue;
+      bx.globalAlpha = alfa;
+      bx.beginPath();
+      for (const g of granos) {
+        if (g.extra !== extra) continue;
+        const x = g.x * R, y = g.y * R, q = Math.max(1.3, g.r * R);
+        bx.moveTo(x + q, y); bx.arc(x, y, q, 0, 6.283);
+      }
+      bx.fill(); bx.stroke();
+    }
+    bx.globalAlpha = 1;
+  }
+
+  function agitar() {
+    if (energia < .1) for (const g of granos) if (g.extra) {
+      const a = azar(0, 6.28), q = Math.sqrt(Math.random()) * .92;
+      g.x = Math.cos(a) * q; g.y = Math.sin(a) * q; g.vx = g.vy = 0;
+    }
+    energia = Math.min(1.5, energia + 1.15);
+    sentido = -sentido;
+    tormenta = 1;
+    if (!pocoMovimiento) {
+      bola.getAnimations().forEach(a => a.cancel());
+      const s = sentido;
+      bola.animate([
+        { transform: 'none' },
+        { transform: `translate(${-16 * s}px,-8px) rotate(${-13 * s}deg)`, offset: .12 },
+        { transform: `translate(${18 * s}px,-14px) rotate(${14 * s}deg)`, offset: .28 },
+        { transform: `translate(${-14 * s}px,-10px) rotate(${-10 * s}deg)`, offset: .44 },
+        { transform: `translate(${10 * s}px,-5px) rotate(${7 * s}deg)`, offset: .6 },
+        { transform: `translate(${-4 * s}px,0) rotate(${-3 * s}deg)`, offset: .78 },
+        { transform: `rotate(${1.2 * s}deg)`, offset: .9 },
+        { transform: 'none' }
+      ], { duration: 1150, easing: 'ease-in-out' });
+    }
+    if (navigator.vibrate) navigator.vibrate(25);
+    iFrase = (iFrase + 1) % frasesBola.length;
+    $('#fraseBola').textContent = frasesBola[iFrase];
+  }
+  bola.addEventListener('click', agitar);
+  $('#agitar').addEventListener('click', agitar);
+  new IntersectionObserver(([e]) => { bolaVisible = e.isIntersecting; }).observe(bola);
+
+  /* ───────── Bucle único de animación ───────── */
+  let antes = performance.now();
+  function cuadro(ahora) {
+    const dt = Math.min(.05, Math.max(0, (ahora - antes) / 1000)), t = ahora / 1000;
+    antes = ahora;
+    if (!pocoMovimiento) pintarCielo(t, dt);
+    if (bolaVisible && R) { pasoBola(t, dt); pintarBola(); }
+    pasoDestellos(ahora, dt);
+    requestAnimationFrame(cuadro);
+  }
+
+  function medir() { medirCielo(); medirDestellos(); medirBola(); }
+  let espera;
+  addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(medir, 150); });
+
+  /* ───────── Globos de deseos ───────── */
+  const URL_GLOBO = 'https://i.pinimg.com/736x/e6/85/bc/e685bc9233e63a129bb8941d7b09be5a.jpg';
+  const tintes = [                                     // [globo, cinta]
+    ['#cfe5ff', '#6f9fe6'], ['#ffdbe8', '#ee8fb1'], ['#e3d8ff', '#a088e0'], ['#fff0bf', '#e3ab3c'], ['#cdf3e6', '#54b594']
+  ];
+  const copo = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-5V5M-4.3-2.5 4.3 2.5M-4.3 2.5 4.3-2.5"/>`;
+  const destello = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-6 1.5-1.5 6 0 1.5 1.5 0 6-1.5 1.5-6 0-1.5-1.5z"/>`;
+  const luces = [[13, 79], [25, 86], [38, 90], [51, 91], [64, 89.5], [76, 85], [88, 78]]
+    .map(([x, y], i) => `<circle class="luz" cx="${x}" cy="${y + 3}" r="2.7" fill="${['#ffd05e', '#ff9dbb', '#8fc2ff', '#b7a2f2'][i % 4]}" stroke="#fff" stroke-width=".7"/>`).join('');
+  const ADORNO = `<svg class="adorno" viewBox="0 0 100 108">
+      <g stroke="#fff" stroke-width="1.5" stroke-linecap="round">${copo(50, 11, 1.1)}${copo(70, 17, .8)}${copo(84, 31, .7)}${copo(16, 34, .7)}</g>
+      <path d="M2 68Q50 112 98 68L98 108H2z" fill="var(--cinta)" opacity=".28"/>
+      <path d="M2 68Q50 112 98 68" fill="none" stroke="var(--cinta)" stroke-width="1.6"/>${luces}</svg>`;
+  const BRILLOS = `<svg class="brillos" viewBox="0 0 118 118">${destello(8, 24, 1)}${destello(109, 40, 1.2)}${destello(103, 13, .7)}${destello(6, 78, .7)}</svg>`;
+  const MONO = `<svg class="mono" viewBox="0 0 80 62" fill="var(--cinta)">
+      <path d="M40 20C36 34 45 42 40 62" fill="none" stroke="#fff" stroke-width="1.8"/>
+      <g fill="none" stroke="var(--cinta)" stroke-width="3.4" stroke-linecap="round"><path d="M36 20C24 28 32 36 21 42S22 52 14 56"/><path d="M44 20C56 28 48 36 59 42S58 52 66 56"/></g>
+      <path d="M40 15C28-2 8-1 9 14S28 31 40 17zM40 15C52-2 72-1 71 14S52 31 40 17z"/>
+      <path d="M34 15C27 8 18 7 17 13S27 21 34 16zM46 15C53 8 62 7 63 13S53 21 46 16z" fill="#fff" opacity=".4"/>
+      <rect x="33.5" y="8.5" width="13" height="14" rx="5"/><rect x="36" y="10.5" width="4" height="6" rx="2" fill="#fff" opacity=".6"/></svg>`;
+  let deseos = [], iTinte = 0;
+
+  // Los deseos se guardan solo en este navegador, para que sigan aquí en la próxima visita.
+  try {
+    const leidos = JSON.parse(localStorage.getItem('deseos'));
+    if (Array.isArray(leidos)) deseos = leidos.filter(d => typeof d === 'string' && d).slice(-9);
+  } catch (e) { /* sin almacenamiento */ }
+
+  function mostrarDeseos() {
+    const n = deseos.length, listos = n >= 3, b = $('#abrirSorpresa');
+    $$('.estrella').forEach((e, i) => e.classList.toggle('llena', i < n));
+    $('#cuenta').textContent = listos ? 'Tus deseos ya están en el cielo' : `${n} de 3 deseos`;
+    b.disabled = !listos;
+    b.textContent = listos ? 'Abrir la sorpresa' : 'Sorpresa cerrada';
+    if (!listos) b.classList.remove('lista-ya');
+    $('#guardados').hidden = !n;
+    $('#guardados ul').replaceChildren(...deseos.map(d => {
+      const li = document.createElement('li');
+      li.textContent = d;
+      return li;
+    }));
+  }
+  function guardarDeseos() {
+    try { localStorage.setItem('deseos', JSON.stringify(deseos)); } catch (e) { /* sin almacenamiento */ }
+    mostrarDeseos();
+  }
+  $('#borrarDeseos').addEventListener('click', () => {
+    deseos = [];
+    guardarDeseos();
+    $('#deseo').focus({ preventScroll: true });
+    aviso('El cielo quedó listo para nuevos deseos');
+  });
+  mostrarDeseos();
+
+  const precarga = new Image(); precarga.referrerPolicy = 'no-referrer'; precarga.src = URL_GLOBO;
+
+  function lanzarGlobo(texto) {
+    const cielo = $('#globos');
+    if (cielo.children.length >= 8) cielo.firstChild.remove();
+
+    const g = document.createElement('div');
+    g.className = 'globo';
+    const [tinte, cinta] = tintes[iTinte++ % tintes.length];
+    g.style.setProperty('--tinte', tinte);
+    g.style.setProperty('--cinta', cinta);
+    g.innerHTML = `<div class="vaiven"><div class="forma">${ADORNO}</div>${BRILLOS}${MONO}<div class="texto"></div></div>`;
+    const img = document.createElement('img');
+    img.alt = ''; img.referrerPolicy = 'no-referrer';
+    img.onerror = () => imgFail(img);
+    img.src = URL_GLOBO;
+    $('.forma', g).prepend(img);                       // la imagen va debajo de los adornos
+    $('.texto', g).textContent = texto;               // textContent: el deseo nunca se interpreta como HTML
+    cielo.append(g);
+
+    const ancho = g.offsetWidth, alto = g.offsetHeight;
+    const x = azar(48, Math.max(48, innerWidth - ancho - 48));   // margen para el vaivén
+    const fin = -(innerHeight + alto + 40);
+    const anim = pocoMovimiento
+      ? g.animate([{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .85 }, { opacity: 0 }].map(k => ({ ...k, transform: `translate(${x}px, ${-innerHeight * .35}px)` })), { duration: 4500, fill: 'both' })
+      : g.animate([
+          { transform: `translate3d(${x}px, ${alto}px, 0)` },
+          { transform: `translate3d(${x + azar(-26, 26)}px, ${fin * .45}px, 0)`, offset: .48 },
+          { transform: `translate3d(${x + azar(-34, 34)}px, ${fin}px, 0)` }
+        ], { duration: azar(8500, 10500), easing: 'cubic-bezier(.3,.1,.6,1)', fill: 'both' });
+    anim.onfinish = () => g.remove();
+  }
+
+  function pedirDeseo(texto) {
+    lanzarGlobo(texto);
+    const antes = deseos.length;
+    deseos = [...deseos, texto].slice(-9);             // se conservan los 9 más recientes
+    guardarDeseos();
+    if (deseos.length < 3 || antes >= 3) aviso('Tu deseo va subiendo');
+    else {
+      const b = $('#abrirSorpresa');
+      b.classList.add('lista-ya');
+      const r = b.getBoundingClientRect();
+      estallido(r.left + r.width / 2, r.top + r.height / 2, 24);
+      aviso('Se abrió una sorpresa');
+    }
+  }
+
+  $('#formDeseo').addEventListener('submit', e => {
+    e.preventDefault();
+    const campo = $('#deseo'), texto = campo.value.trim();
+    if (!texto) { aviso('Escribe un deseo o elige uno de abajo'); campo.focus(); return; }
+    campo.value = '';
+    campo.blur();                                      // cierra el teclado para ver subir el globo
+    pedirDeseo(texto);
+  });
+  $$('#rapidos button').forEach(b => b.addEventListener('click', () => pedirDeseo(b.textContent)));
+
+  /* ───────── Tarjetas ───────── */
+  const carril = $('#carril'), cartas = $$('.carta'), puntos = $$('#puntos button');
+  cartas.forEach(c => c.addEventListener('click', () => {
+    c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') !== 'true');
+  }));
+  const centrar = c => carril.scrollTo({ left: c.offsetLeft - carril.offsetLeft - (carril.clientWidth - c.offsetWidth) / 2, behavior: pocoMovimiento ? 'auto' : 'smooth' });
+  puntos.forEach((p, i) => p.addEventListener('click', () => centrar(cartas[i])));
+  const vigiaCartas = new IntersectionObserver(entradas => entradas.forEach(e => {
+    if (!e.isIntersecting) return;
+    const i = cartas.indexOf(e.target);
+    puntos.forEach((p, j) => j === i ? p.setAttribute('aria-current', 'true') : p.removeAttribute('aria-current'));
+  }), { root: carril, threshold: .7 });
+  cartas.forEach(c => vigiaCartas.observe(c));
+
+  /* ───────── Ventanas ───────── */
+  let abierta = null, volverA = null;
+  function abrir(v) {
+    volverA = document.activeElement;
+    abierta = v;
+    v.hidden = false;
+    v.scrollTop = 0;
+    $('#pagina').inert = true;
+    document.documentElement.style.overflow = 'hidden';
+  }
+  function cerrar() {
+    if (!abierta) return;
+    clearTimeout(reloj);
+    lluviaHasta = 0;
+    abierta.hidden = true;
+    abierta = null;
+    $('#pagina').inert = false;
+    document.documentElement.style.overflow = '';
+    if (volverA) volverA.focus({ preventScroll: true });
+  }
+  $$('[data-cerrar]').forEach(b => b.addEventListener('click', cerrar));
+  addEventListener('keydown', e => {
+    if (!abierta) return;
+    if (e.key === 'Escape') { cerrar(); return; }
+    if (e.key !== 'Tab') return;                       // el foco se queda dentro de la ventana
+    const focos = $$('button', abierta).filter(b => b.offsetParent);
+    if (!focos.length) return;
+    const primero = focos[0], ultimo = focos[focos.length - 1];
+    if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus(); }
+    else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus(); }
+  });
+
+  $('#abrirSorpresa').addEventListener('click', e => {
+    e.currentTarget.classList.remove('lista-ya');
+    abrir($('#sorpresa'));
+    $('#sorpresa [data-cerrar]').focus({ preventScroll: true });
+    lluviaHasta = performance.now() + 3500;
+  });
+
+  $('#secreta').addEventListener('click', e => {
+    const r = e.currentTarget.getBoundingClientRect();
+    abrir($('#escondido'));
+    estallido(r.left + r.width / 2, r.top + r.height / 2, 22);
+    $('#escondido [data-cerrar]').focus({ preventScroll: true });
+  });
+
+  /* ───────── Secuencia del abrazo ───────── */
+  let reloj, toma = 0;
+  function irAToma(n) {
+    clearTimeout(reloj);
+    toma = n;
+    const fin = n === 3;
+    $('#tomas').hidden = fin;
+    $('#gracias').hidden = !fin;
+    // La toma 1 sigue debajo mientras la 2 aparece, para que el fundido no parpadee.
+    $('#toma1').classList.toggle('activa', n === 1 || n === 2);
+    $('#toma2').classList.toggle('activa', n === 2);
+    if (n === 1) { $('#textoToma').textContent = 'Alguien viene hacia ti…'; lluviaHasta = performance.now() + 9000; }
+    if (n === 2) $('#textoToma').textContent = 'Un abrazo suavecito, sin apuro';
+    if (fin) { $('#textoGracias').focus({ preventScroll: true }); estallido(innerWidth / 2, innerHeight * .4, 26); }
+    else reloj = setTimeout(() => irAToma(n + 1), n === 1 ? 4600 : 5400);
+  }
+  $('#darAbrazo').addEventListener('click', () => {
+    abrir($('#secuencia'));
+    irAToma(1);
+    $('#siguienteToma').focus({ preventScroll: true });
+  });
+  $('#siguienteToma').addEventListener('click', () => irAToma(toma + 1));
+  $('#otraVez').addEventListener('click', () => { irAToma(1); $('#siguienteToma').focus({ preventScroll: true }); });
+
+  /* ───────── Cajita musical (YouTube IFrame API) ─────────
+     El reproductor se carga recién al tocar el botón, para que la página abra rápido. */
+  const pistas = [
+    { id: '19U_Bhb6-mE', titulo: 'Cinnamoroll Theme Song' },
+    { id: 'DAiWR7BKqxY', titulo: 'Neoki Yashi no Ki' },
+    { id: 'iK8FdLT45W4', titulo: 'Tokimeki Rainbow' },
+    { id: '7CE5ndBBhu0', titulo: 'Kimi Dake no Mahou' }
+  ];
+  const panel = $('#miniPlayer');
+  let iPista = 0, yt = null, ytListo = false, ytPedido = false, fallos = 0, avisoToque;
+
+  const marcarMusica = si => $('#musica').setAttribute('aria-pressed', si);
+  const mostrarTitulo = () => { $('#ytTitulo').textContent = pistas[iPista].titulo; };
+
+  function cargarYT() {
+    if (ytPedido) return;
+    ytPedido = true;
+    const tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    tag.onerror = () => { ytPedido = false; tag.remove(); aviso('No se pudo cargar la música. Revisa tu conexión'); };
+    document.head.append(tag);
+  }
+
+  window.onYouTubeIframeAPIReady = () => {
+    const opciones = { playsinline: 1, rel: 0 };
+    if (location.protocol.startsWith('http')) opciones.origin = location.origin;
+    yt = new YT.Player('ytFrame', {
+      videoId: pistas[iPista].id,
+      playerVars: opciones,
+      events: {
+        onReady() { ytListo = true; if (!panel.hidden) sonar(); },
+        onStateChange(e) {
+          if (e.data === YT.PlayerState.PLAYING) {
+            fallos = 0; clearTimeout(avisoToque); marcarMusica(true);
+            if (panel.hidden) yt.pauseVideo();
           }
-          if (f.x > width + 6) f.x = -6;
-          if (f.x < -6) f.x = width + 6;
-        }
-        requestAnimationFrame(draw);
-      }
-
-      window.addEventListener('resize', resize);
-      resize();
-      draw();
-    })();
-
-    /**
-     * Sobre interactivo que despliega la nota tierna
-     */
-    (function initEnvelope() {
-      const toggleBtn = document.getElementById('envelope-toggle');
-      const letter = document.getElementById('letter-content');
-      const icon = document.getElementById('envelope-icon');
-      const label = document.getElementById('envelope-label');
-
-      if (!toggleBtn || !letter) return;
-
-      toggleBtn.addEventListener('click', () => {
-        const isOpen = letter.classList.toggle('open');
-        toggleBtn.setAttribute('aria-expanded', String(isOpen));
-        icon.textContent = isOpen ? '💖' : '💌';
-        label.textContent = isOpen
-          ? 'Cerrar cartita'
-          : 'Toca para abrir tu cartita';
-
-        if (isOpen) {
-          setTimeout(() => {
-            letter.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-          }, 220);
-        }
-      });
-    })();
-
-    /**
-     * Botón de abrazo virtual con lluvia suave de corazones, estrellitas y nubes
-     */
-    (function initHugButton() {
-      const hugBtn = document.getElementById('hug-btn');
-      const hugMsg = document.getElementById('hug-message');
-      const symbols = ['🤍', '☁️', '✨', '💙', '🩷', '⭐'];
-
-      if (!hugBtn || !hugMsg) return;
-
-      function spawnParticles(originX, originY) {
-        const count = 20;
-        for (let i = 0; i < count; i++) {
-          const el = document.createElement('span');
-          el.className = 'hug-particle';
-          el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
-
-          const offsetX = (Math.random() - 0.5) * 230;
-          const offsetY = (Math.random() - 0.5) * 40;
-          const size = Math.random() * 14 + 16;
-
-          el.style.left = `${originX + offsetX}px`;
-          el.style.top = `${originY + offsetY}px`;
-          el.style.fontSize = `${size}px`;
-          el.style.animationDelay = `${Math.random() * 0.4}s`;
-
-          document.body.appendChild(el);
-          el.addEventListener('animationend', () => el.remove());
+          if (e.data === YT.PlayerState.PAUSED) marcarMusica(false);
+          if (e.data === YT.PlayerState.ENDED) cambiarPista(1);
+        },
+        // Si una canción no se puede reproducir aquí, pasa a la siguiente; si fallan todas, avisa.
+        onError() {
+          clearTimeout(avisoToque);
+          marcarMusica(false);
+          if (++fallos < pistas.length) cambiarPista(1);
+          else aviso('YouTube no permitió reproducir las canciones aquí');
         }
       }
+    });
+  };
 
-      hugBtn.addEventListener('click', (e) => {
-        hugMsg.classList.remove('hidden');
-        const rect = hugBtn.getBoundingClientRect();
-        const originX = e.clientX || rect.left + rect.width / 2;
-        const originY = e.clientY || rect.top + rect.height / 2;
-        spawnParticles(originX, originY);
-      });
-    })();
+  // Carga la pista elegida. Algunos celulares exigen tocar el video la primera vez.
+  function sonar() {
+    if (!ytListo) return;
+    if (yt.getVideoData && yt.getVideoData().video_id === pistas[iPista].id) yt.playVideo();
+    else yt.loadVideoById(pistas[iPista].id);
+    clearTimeout(avisoToque);
+    avisoToque = setTimeout(() => {
+      if (!panel.hidden && $('#musica').getAttribute('aria-pressed') !== 'true') aviso('Toca el video para que empiece la música');
+    }, 4000);
+  }
+  function cambiarPista(paso) {
+    iPista = (iPista + paso + pistas.length) % pistas.length;
+    mostrarTitulo();
+    sonar();
+  }
 
-    /**
-     * Botón de abrazo virtual con secuencia de acercamiento, abrazo final y agradecimiento
-     */
-    (function initHugButton() {
-      const hugBtn = document.getElementById('hug-btn');
-      const hugStage = document.getElementById('hug-stage');
-      const approachWrap = document.getElementById('hug-approach-wrap');
-      const approachImg = document.getElementById('hug-approach-img');
-      const finalWrap = document.getElementById('hug-final-wrap');
-      const hugMsg = document.getElementById('hug-message');
-      const hugThanks = document.getElementById('hug-thanks');
-      const symbols = ['🤍', '☁️', '✨', '💙', '🩷', '⭐'];
-      let sequenceTimer = null;
-      let thanksTimer = null;
+  $('#musica').addEventListener('click', () => {
+    panel.hidden = !panel.hidden;
+    $('#musica').setAttribute('aria-expanded', !panel.hidden);
+    if (!panel.hidden) { fallos = 0; cargarYT(); sonar(); return; }
+    clearTimeout(avisoToque);
+    if (ytListo) yt.pauseVideo();
+    marcarMusica(false);
+  });
+  $('#ytPrev').addEventListener('click', () => { fallos = 0; cambiarPista(-1); });
+  $('#ytNext').addEventListener('click', () => { fallos = 0; cambiarPista(1); });
+  mostrarTitulo();
 
-      if (!hugBtn || !hugMsg || !hugStage) return;
+  /* ───────── Entrada de escenas e inicio ───────── */
+  const vigia = new IntersectionObserver(entradas => entradas.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('visible'); vigia.unobserve(e.target); }
+  }), { threshold: .12 });
+  $$('.entra').forEach(e => vigia.observe(e));
 
-      function spawnParticles(originX, originY) {
-        const count = 20;
-        for (let i = 0; i < count; i++) {
-          const el = document.createElement('span');
-          el.className = 'hug-particle';
-          el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
-
-          const offsetX = (Math.random() - 0.5) * 230;
-          const offsetY = (Math.random() - 0.5) * 40;
-          const size = Math.random() * 14 + 16;
-
-          el.style.left = `${originX + offsetX}px`;
-          el.style.top = `${originY + offsetY}px`;
-          el.style.fontSize = `${size}px`;
-          el.style.animationDelay = `${Math.random() * 0.4}s`;
-
-          document.body.appendChild(el);
-          el.addEventListener('animationend', () => el.remove());
-        }
-      }
-
-      hugBtn.addEventListener('click', (e) => {
-        clearTimeout(sequenceTimer);
-        clearTimeout(thanksTimer);
-
-        // Reiniciar estado de la secuencia
-        hugStage.classList.remove('hidden');
-        approachWrap.classList.remove('hidden');
-        finalWrap.classList.add('hidden', 'hug-settle-in');
-        hugMsg.classList.add('hidden');
-        hugThanks.classList.add('hidden');
-
-        // Forzar reinicio de la animación de acercamiento
-        approachImg.classList.remove('hug-zoom-in');
-        void approachImg.offsetWidth;
-        approachImg.classList.add('hug-zoom-in');
-
-        const rect = hugBtn.getBoundingClientRect();
-        const originX = e.clientX || rect.left + rect.width / 2;
-        const originY = e.clientY || rect.top + rect.height / 2;
-        spawnParticles(originX, originY);
-
-        // Pasar a la imagen abrazada en tamaño normal
-        sequenceTimer = setTimeout(() => {
-          approachWrap.classList.add('hidden');
-          finalWrap.classList.remove('hidden');
-          finalWrap.classList.add('hug-settle-in');
-          hugMsg.classList.remove('hidden');
-          hugStage.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 1900);
-
-        // Mostrar el agradecimiento silencioso con Cinna 🥹
-        thanksTimer = setTimeout(() => {
-          hugThanks.classList.remove('hidden');
-          hugThanks.classList.add('hug-settle-in');
-        }, 2900);
-      });
-    })();
-  </script>
+  let guardado = null;
+  try { guardado = localStorage.getItem('atmosfera'); } catch (e) { /* sin almacenamiento */ }
+  medir();
+  ponerTema(guardado || 'noche');
+  addEventListener('load', medir);
+  requestAnimationFrame(cuadro);
+})();
+</script>
 </body>
 </html>
