@@ -117,7 +117,7 @@
 
   /* Capas por delante: ninguna bloquea los toques */
   #globos    { position: fixed; inset: 0; z-index: 90; pointer-events: none; overflow: hidden; }
-  #destellos { position: fixed; inset: 0; z-index: 95; pointer-events: none; width: 100%; height: 100%; }
+  #destellos { position: fixed; inset: 0; z-index: 210; pointer-events: none; width: 100%; height: 100%; }
 
   /* ───────── Piezas ───────── */
   .cristal {
@@ -131,24 +131,15 @@
     display: inline-flex; align-items: center; justify-content: center; gap: .55rem; text-decoration: none;
     transition: transform .2s ease, box-shadow .2s ease, opacity .2s ease;
   }
-  .boton:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(10, 20, 60, .28); }
-  .boton:active { transform: scale(.96); }
+  .boton:hover { transform: translateY(-2px); }
+  .boton:active { transform: scale(.97); }
   .boton:disabled { opacity: .62; cursor: not-allowed; transform: none; }
   .boton-2 {
     min-height: 46px; padding: .6rem 1.15rem; border-radius: 999px; border: 1.5px solid var(--borde);
-    background: var(--campo); color: var(--texto);
-    transition: transform .2s ease, border-color .2s ease, background .2s ease;
+    background: var(--campo); color: var(--texto); transition: transform .2s ease, border-color .2s ease;
   }
-  .boton-2:hover { border-color: var(--texto-2); transform: translateY(-1px); }
+  .boton-2:hover { border-color: var(--texto-2); }
   .boton-2:active { transform: scale(.96); }
-
-  /* Retroalimentación interactiva global para botones */
-  button:not(:disabled), a.boton {
-    transition: transform .18s ease, box-shadow .2s ease, border-color .2s ease, background .2s ease, opacity .2s ease;
-  }
-  button:not(:disabled):active, a.boton:active {
-    transform: scale(.95);
-  }
 
   /* Marco de foto: la nube de fondo es también el respaldo si la imagen no llega */
   .foto {
@@ -247,9 +238,9 @@
   .globo .luz { animation: luz 1.5s ease-in-out infinite alternate; }
   .globo .luz:nth-of-type(even) { animation-delay: -.75s; }
   @keyframes luz { from { opacity: .45; } }
-  .globo .brillos { position: absolute; left: -9%; top: -5%; width: 118%; overflow: visible; fill: #ffe08a; z-index: 2; }
+  .globo .brillos { position: absolute; left: -9%; top: -5%; width: 118%; overflow: visible; fill: #c9f1ff; z-index: 2; }
   .globo .mono { width: 62%; margin-top: -7px; position: relative; z-index: 2; overflow: visible; filter: drop-shadow(0 4px 6px rgba(12, 22, 62, .22)); }
-  .globo .texto { max-width: 190px; border-radius: 16px; margin-top: -4px; background: #fff; border: 2px solid var(--cinta); outline: 1.5px dashed var(--cinta); outline-offset: -6px; padding: .6rem .95rem; color: #26376a; font-weight: 700; font-size: .92rem; line-height: 1.25; text-align: center; overflow-wrap: anywhere; box-shadow: 0 8px 18px rgba(12, 22, 62, .24); }
+  .globo .texto { max-width: 190px; padding: .4rem .85rem; border-radius: 16px; margin-top: -4px; background: #fff; border: 2px solid var(--cinta); outline: 1.5px dashed var(--cinta); outline-offset: -6px; padding: .6rem .95rem; color: #26376a; font-weight: 700; font-size: .92rem; line-height: 1.25; text-align: center; overflow-wrap: anywhere; box-shadow: 0 8px 18px rgba(12, 22, 62, .24); }
 
   /* ───────── Tarjetas volteables ───────── */
   .carril { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 1rem max(1.25rem, calc(50vw - 150px)) 1.75rem; }
@@ -291,60 +282,6 @@
   @keyframes acerca { from { transform: scale(1); } to { transform: scale(1.2); } }
   @keyframes abraza { from { transform: scale(1.14); } to { transform: scale(1); } }
 
-  /* ───────── Modal Cinnamoroll en Ecuaciones f(t) ───────── */
-  .eq-panel {
-    width: min(100%, 580px);
-    border-radius: 30px;
-    background: #0c1630;
-    color: #f3f8ff;
-    border: 1.5px solid rgba(159, 216, 255, .35);
-    box-shadow: 0 30px 80px rgba(4, 10, 30, .65);
-    overflow: hidden;
-    animation: sube .55s cubic-bezier(.2, 1.2, .4, 1);
-  }
-  .eq-head {
-    display: flex; align-items: center; justify-content: space-between; gap: .75rem;
-    padding: .9rem 1.2rem;
-    background: rgba(20, 36, 78, .85);
-    border-bottom: 1px solid rgba(159, 216, 255, .2);
-  }
-  .eq-close {
-    width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22);
-    background: rgba(255,255,255,.08); color: #f3f8ff; font-size: 1.4rem; line-height: 1;
-    display: grid; place-items: center;
-  }
-  .eq-close:hover { background: rgba(255,255,255,.18); }
-  .eq-stage {
-    position: relative; width: 100%; aspect-ratio: 16 / 10;
-    background: radial-gradient(circle at 50% 45%, #162957 0%, #091229 100%);
-  }
-  .eq-stage canvas { display: block; width: 100%; height: 100%; }
-  .eq-bar {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem;
-    padding: .65rem 1rem;
-    background: rgba(12, 22, 52, .95);
-    border-top: 1px solid rgba(159, 216, 255, .18);
-    font-size: .82rem;
-  }
-  .eq-bar code {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    color: #fde68a; background: rgba(255,255,255,.07);
-    padding: .22rem .55rem; border-radius: 8px;
-    font-size: .78rem;
-  }
-  .eq-actions {
-    display: flex; flex-wrap: wrap; justify-content: center; gap: .55rem;
-    padding: .85rem 1rem 1.1rem;
-    background: rgba(16, 28, 62, .9);
-  }
-  .eq-actions .boton-2 {
-    min-height: 42px; padding: .45rem 1rem; font-size: .9rem;
-    background: rgba(255,255,255,.1); color: #f3f8ff; border-color: rgba(159,216,255,.32);
-  }
-  .eq-actions .boton-2[aria-pressed="true"] {
-    background: #d6eaff; color: #1a2a5c; border-color: #d6eaff;
-  }
-
   /* ───────── Estrella escondida y constelación ───────── */
   #secreta { position: absolute; top: 17%; right: 14%; width: 52px; height: 52px; padding: 15px; border: 0; background: none; border-radius: 50%; }
   #secreta svg { width: 100%; height: 100%; fill: #ffd05e; filter: drop-shadow(0 0 7px rgba(255, 208, 94, .95)); animation: brilla 2.8s ease-in-out infinite; }
@@ -358,6 +295,19 @@
   .dedica { display: flex; align-items: center; justify-content: center; gap: .5rem; margin: -.6rem 0 1.4rem; color: #475a8e; font-size: 1.05rem; }
   .dedica svg { width: 32px; height: 28px; animation: joya 3.2s ease-in-out infinite; }
   @keyframes joya { 50% { transform: translateY(-2px) scale(1.08); filter: drop-shadow(0 0 6px rgba(95, 166, 238, .9)); } }
+
+  /* ───────── Dibujo con ecuaciones ───────── */
+  .pizarra { width: min(100%, 620px, max(290px, 100svh - 250px)); border-radius: 28px; overflow: hidden; background: #0b1230; color: #f3f8ff; border: 1px solid rgba(214, 232, 255, .22); box-shadow: 0 30px 70px rgba(5, 10, 34, .55); animation: sube .6s cubic-bezier(.2, 1.2, .4, 1); }
+  .pizarra header { display: flex; align-items: center; justify-content: space-between; padding: .5rem .5rem .5rem 1.25rem; }
+  .pizarra h2 { font-size: 1.25rem; margin: 0; }
+  .pizarra .cerrar { width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .1); font-size: 1.5rem; line-height: 1; }
+  .pizarra canvas { display: block; width: 100%; aspect-ratio: 1; }
+  .pizarra .formula { padding: .7rem 1.25rem; min-height: 4.4rem; background: rgba(255, 255, 255, .05); border-top: 1px solid rgba(214, 232, 255, .14); }
+  .pizarra .formula b { display: block; font-size: .88rem; color: #fde68a; }
+  .pizarra .formula span { font: italic clamp(.92rem, 3.9vw, 1.1rem)/1.4 'Cambria Math', 'STIX Two Text', Georgia, serif; }
+  .pizarra .mandos { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; padding: .75rem; }
+  .pizarra .mandos button { min-height: 44px; padding: 0 .95rem; border-radius: 999px; border: 1.5px solid rgba(214, 232, 255, .3); background: transparent; font-size: .93rem; }
+  .pizarra .mandos button[aria-pressed="true"] { background: #d6eaff; color: #1a2a5c; border-color: #d6eaff; }
 
   /* ───────── Avisos ───────── */
   #avisos { position: fixed; z-index: 100; left: 0; right: 0; bottom: calc(1.25rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: 0 1rem; pointer-events: none; }
@@ -532,7 +482,7 @@
                 <span class="foto block"><img src="https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcRfRSqb4YkVeQ9c44blVwE626pw2c1bq6Cvol6sv5W84sY_U4Nn" alt="Cinnamoroll volando con tres globos de colores" loading="lazy" referrerpolicy="no-referrer" style="object-position:50% 74%" onload="imgOk(this)" onerror="imgFail(this)"></span>
                 <span class="fredoka text-2xl m-auto px-5">Sonrisas y ternura</span>
               </span>
-              <span class="cara atras"><svg class="dibujo" viewBox="0 0 300 415" aria-hidden="true"><rect x="13" y="13" width="274" height="389" rx="20" fill="none" stroke="#e597b8" stroke-width="1.6" stroke-dasharray="1 7" stroke-linecap="round" opacity=".7"/><g transform="translate(52 50) rotate(-10) scale(0.85)" opacity=".55"><path d="M0 18C-7 30 6 38-1 54" fill="none" stroke="#f3a0bf" stroke-width="1.6"/><ellipse rx="14" ry="17" fill="#f3a0bf"/><path d="M-4 21 0 16 4 21z" fill="#f3a0bf"/><ellipse cx="-5" cy="-6" rx="3" ry="5" fill="#fff" opacity=".7"/></g><g transform="translate(82 42) rotate(8) scale(0.7)" opacity=".55"><path d="M0 18C-7 30 6 38-1 54" fill="none" stroke="#b9a2ee" stroke-width="1.6"/><ellipse rx="14" ry="17" fill="#b9a2ee"/><path d="M-4 21 0 16 4 21z" fill="#b9a2ee"/><ellipse cx="-5" cy="-6" rx="3" ry="5" fill="#fff" opacity=".7"/></g><path transform="translate(238 52) rotate(14) scale(1.5)" opacity="0.5" fill="#f08fb3" d="M0 9C-14-1-9-11-3-9-1-8.500 0-6 0-6S1-8.500 3-9C9-11 14-1 0 9z"/><path transform="translate(208 78) rotate(-14) scale(0.75)" opacity="0.5" fill="#b195ea" d="M0 9C-14-1-9-11-3-9-1-8.500 0-6 0-6S1-8.500 3-9C9-11 14-1 0 9z"/><path transform="translate(262 88) rotate(-8) scale(0.6)" opacity="0.5" fill="#f08fb3" d="M0 9C-14-1-9-11-3-9-1-8.500 0-6 0-6S1-8.500 3-9C9-11 14-1 0 9z"/><path transform="translate(58 362) rotate(-14) scale(1.4)" opacity="0.5" fill="#b195ea" d="M0 9C-14-1-9-11-3-9-1-8.500 0-6 0-6S1-8.500 3-9C9-11 14-1 0 9z"/><path transform="translate(94 376) rotate(12) scale(0.75)" opacity="0.5" fill="#f08fb3" d="M0 9C-14-1-9-11-3-9-1-8.500 0-6 0-6S1-8.500 3-9C9-11 14-1 0 9z"/><path transform="translate(226 370) scale(0.95)" opacity="0.6" fill="#fff" d="M-38 14a13 13 0 0 1 2-26 20 20 0 0 1 37-8 16 16 0 0 1 26 11 12 12 0 0 1 5 23z"/><path transform="translate(150 44) scale(0.6)" opacity="0.6" fill="#e88fb2" d="M0-9 2-2 9 0 2 2 0 9-2 2-9 0-2-2z"/><path transform="translate(156 366) scale(0.6)" opacity="0.6" fill="#a88fe6" d="M0-9 2-2 9 0 2 2 0 9-2 2-9 0-2-2z"/></svg>
+              <span class="cara atras"><svg class="dibujo" viewBox="0 0 300 415" aria-hidden="true"><rect x="13" y="13" width="274" height="389" rx="20" fill="none" stroke="#e597b8" stroke-width="1.6" stroke-dasharray="1 7" stroke-linecap="round" opacity=".7"/><g transform="translate(52 50) rotate(-10) scale(0.85)" opacity=".55"><path d="M0 18C-7 30 6 38-1 54" fill="none" stroke="#86bdf2" stroke-width="1.6"/><ellipse rx="14" ry="17" fill="#86bdf2"/><path d="M-4 21 0 16 4 21z" fill="#86bdf2"/><ellipse cx="-5" cy="-6" rx="3" ry="5" fill="#fff" opacity=".7"/></g><g transform="translate(82 42) rotate(8) scale(0.7)" opacity=".55"><path d="M0 18C-7 30 6 38-1 54" fill="none" stroke="#b9a2ee" stroke-width="1.6"/><ellipse rx="14" ry="17" fill="#b9a2ee"/><path d="M-4 21 0 16 4 21z" fill="#b9a2ee"/><ellipse cx="-5" cy="-6" rx="3" ry="5" fill="#fff" opacity=".7"/></g><path transform="translate(238 52) rotate(14) scale(1.5)" opacity="0.5" fill="#f08fb3" d="M0 9C-14-1-9-11-3-9-1-8.500 0-6 0-6S1-8.500 3-9C9-11 14-1 0 9z"/><path transform="translate(208 78) rotate(-14) scale(0.75)" opacity="0.5" fill="#b195ea" d="M0 9C-14-1-9-11-3-9-1-8.500 0-6 0-6S1-8.500 3-9C9-11 14-1 0 9z"/><path transform="translate(262 88) rotate(-8) scale(0.6)" opacity="0.5" fill="#f08fb3" d="M0 9C-14-1-9-11-3-9-1-8.500 0-6 0-6S1-8.500 3-9C9-11 14-1 0 9z"/><path transform="translate(58 362) rotate(-14) scale(1.4)" opacity="0.5" fill="#b195ea" d="M0 9C-14-1-9-11-3-9-1-8.500 0-6 0-6S1-8.500 3-9C9-11 14-1 0 9z"/><path transform="translate(94 376) rotate(12) scale(0.75)" opacity="0.5" fill="#f08fb3" d="M0 9C-14-1-9-11-3-9-1-8.500 0-6 0-6S1-8.500 3-9C9-11 14-1 0 9z"/><path transform="translate(226 370) scale(0.95)" opacity="0.6" fill="#fff" d="M-38 14a13 13 0 0 1 2-26 20 20 0 0 1 37-8 16 16 0 0 1 26 11 12 12 0 0 1 5 23z"/><path transform="translate(150 44) scale(0.6)" opacity="0.6" fill="#e88fb2" d="M0-9 2-2 9 0 2 2 0 9-2 2-9 0-2-2z"/><path transform="translate(156 366) scale(0.6)" opacity="0.6" fill="#a88fe6" d="M0-9 2-2 9 0 2 2 0 9-2 2-9 0-2-2z"/></svg>
                 <span class="fredoka text-2xl">Sonrisas y ternura</span>
                 <span class="leading-relaxed text-[1.05rem]">Que te encuentres con risas de las que salen sin avisar, gente amable y detalles chiquitos que te alegren el día.</span>
               </span>
@@ -592,32 +542,27 @@
 <div class="ventana" id="escondido" role="dialog" aria-modal="true" aria-labelledby="textoEscondido" hidden>
   <div class="nota p-8 text-center">
     <svg viewBox="0 0 24 24" class="w-14 mx-auto mb-4" fill="#ffd05e" aria-hidden="true"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"/></svg>
-    <p id="textoEscondido" class="fredoka text-2xl leading-snug mb-6">Encontraste el deseo escondido: que todo lo bonito te encuentre en el 2027 ✨</p>
+    <p id="textoEscondido" class="fredoka text-2xl leading-snug mb-7">Encontraste el deseo escondido: que todo lo bonito te encuentre en el 2027 ✨</p>
     <div class="flex flex-col items-center gap-3">
-      <button class="boton" type="button" data-cerrar>Seguir mirando el cielo</button>
-      <button class="boton-2" type="button" id="abrirEcuaciones">Ver a Cinnamoroll en ecuaciones f(t)</button>
+      <button id="verDibujo" class="boton" type="button">Ver un dibujo secreto</button>
+      <button class="boton-2" type="button" data-cerrar>Seguir mirando el cielo</button>
     </div>
   </div>
 </div>
 
-<!-- Modal Cinnamoroll en Ecuaciones Paramétricas f(t) -->
-<div class="ventana" id="modalEcuaciones" role="dialog" aria-modal="true" aria-labelledby="tituloEcuaciones" hidden>
-  <div class="eq-panel">
-    <div class="eq-head">
-      <h2 id="tituloEcuaciones" class="fredoka text-lg sm:text-xl font-medium" style="margin:0;color:#d6eaff">Cinnamoroll en ecuaciones f(t)</h2>
-      <button class="eq-close" type="button" data-cerrar aria-label="Cerrar animación">&times;</button>
-    </div>
-    <div class="eq-stage">
-      <canvas id="eqCanvas" aria-label="Dibujo paramétrico de Cinnamoroll trazándose en vivo"></canvas>
-    </div>
-    <div class="eq-bar">
-      <span id="eqNombre" class="font-bold text-sky-200">Preparando curvas...</span>
-      <code id="eqFormula">(x(t), y(t))</code>
-    </div>
-    <div class="eq-actions">
-      <button id="eqReplay" class="boton-2" type="button">↻ Volver a dibujar</button>
-      <button id="eqEjes" class="boton-2" type="button" aria-pressed="true"># Ejes</button>
-      <button id="eqRelleno" class="boton-2" type="button" aria-pressed="true">✨ Relleno</button>
+<!-- Dibujo trazado con ecuaciones -->
+<div class="ventana" id="dibujo" role="dialog" aria-modal="true" aria-labelledby="tituloDibujo" hidden>
+  <div class="pizarra">
+    <header>
+      <h2 id="tituloDibujo">Luma, la buhita de la luna</h2>
+      <button class="cerrar" type="button" data-cerrar aria-label="Cerrar">×</button>
+    </header>
+    <canvas id="plano" role="img" aria-label="Una buhita lila con un corazón en el pecho, sentada sobre la luna, dibujada curva por curva"></canvas>
+    <div class="formula"><b id="parteNombre"></b><span id="parteEcuacion"></span></div>
+    <div class="mandos">
+      <button id="redibujar" type="button">↻ Volver a dibujar</button>
+      <button id="verEjes" type="button" aria-pressed="true"># Ejes</button>
+      <button id="verRelleno" type="button" aria-pressed="true">✨ Relleno</button>
     </div>
   </div>
 </div>
@@ -724,17 +669,6 @@
     const ESFERAS = ['#ffd05e', '#ff8fb4', '#8fc2ff', '#c3a8ff'].map(luz);
     const ORO = luz('#ffd05e'), NIEVE = luz('#e6f3ff'), TRONCO = luz('#c98f5e');
 
-    // Destellos de nieve y luz ambientales que permanecen en el fondo durante toda la intro
-    const chispasFondo = Array.from({ length: 120 }, () => ({
-      u: Math.random(),
-      v: Math.random(),
-      r: azar(4.5, 11),
-      velY: azar(.012, .038),
-      fase: azar(0, TAU),
-      onda: azar(.002, .009),
-      img: Math.random() < .68 ? NIEVE : (Math.random() < .5 ? ORO : ESFERAS[Math.floor(Math.random() * ESFERAS.length)])
-    }));
-
     const curva = (t, fase = 0, k = 1) => {
       const a = TAU * VUELTAS * t + fase, r = (1 - t) * k;
       return [r * Math.cos(a), r * Math.sin(a), ALTO * t];
@@ -750,6 +684,17 @@
     for (let i = 0; i < 64; i++) { const t = 1 - Math.sqrt(1 - (i + .5) / 68); agrega(curva(t, i * 2.4, 1.03), t, ESFERAS[i % 4], azar(13, 18)); }
     for (let i = 0; i < 70; i++) { const a = azar(0, TAU); agrega([.11 * Math.cos(a), .11 * Math.sin(a), azar(-.3, 0)], 0, TRONCO, 7); }
 
+    // Nieve y lucecitas propias del cielo: no forman parte del árbol, así que nunca se acaban.
+    const cieloFijo = Array.from({ length: 150 }, () => ({ u: Math.random(), v: Math.random(), tam: azar(3, 9), f: azar(0, TAU), w: azar(1, 2.6), luz: [NIEVE, NIEVE, ORO, ...HOJAS.slice(3), ESFERAS[2], ESFERAS[3]][Math.floor(azar(0, 6))] }));
+    const nevada = Array.from({ length: 80 }, () => ({ u: Math.random(), v: Math.random(), tam: azar(5, 13), vel: azar(.03, .085), f: azar(0, TAU) }));
+    function pintarAmbiente(dt) {
+      for (const e of cieloFijo) punto(e.luz, e.u * W, e.v * H, e.tam, quieto ? .5 : .2 + .6 * Math.abs(Math.sin(t * e.w * .6 + e.f)));
+      for (const n of nevada) {
+        if (!quieto) { n.v += n.vel * dt; if (n.v > 1.03) { n.v = -.03; n.u = Math.random(); } }
+        punto(NIEVE, n.u * W + Math.sin(t * .7 + n.f) * 14, n.v * H, n.tam, .62);
+      }
+    }
+
     const PASOS = 640, guirnalda = Array.from({ length: PASOS + 1 }, (_, i) => curva(i / PASOS));
 
     let giro = 0;
@@ -761,7 +706,7 @@
     const punto = (img, x, y, tam, alfa) => { c.globalAlpha = alfa; c.drawImage(img, x - tam / 2, y - tam / 2, tam, tam); };
 
     /* ── Fuegos artificiales ── */
-    const TONOS = ['#ffe08a', '#9fd0ff', '#cdb6ff', '#a5f2d3', '#ffffff', '#7de8c8'];
+    const TONOS = ['#ffe08a', '#ff9dbb', '#9fd0ff', '#cdb6ff', '#a5f2d3', '#ffffff'];
     let fuegos = [];
     function cohete(x, y, grande) {
       const n = grande ? 110 : 72, tipo = Math.random(), fuerza = Math.min(W, H) * (grande ? .95 : azar(.55, .78));
@@ -829,19 +774,7 @@
       c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
       c.clearRect(0, 0, W, H);
       c.globalCompositeOperation = 'lighter';
-
-      // Mantener siempre vivos los destellos de nieve y luz adornando el árbol
-      for (const s of chispasFondo) {
-        if (!quieto) {
-          s.v += s.velY * dt;
-          if (s.v > 1.04) { s.v = -0.04; s.u = Math.random(); }
-        }
-        const sx = (s.u + Math.sin(t * .7 + s.fase) * s.onda) * W;
-        const sy = s.v * H;
-        const centelleo = .32 + .52 * Math.abs(Math.sin(t * 2.1 + s.fase));
-        punto(s.img, sx, sy, s.r, centelleo);
-      }
-
+      pintarAmbiente(dt);
       pintarFuegos(dt);
 
       for (const p of puntos) {
@@ -1010,7 +943,7 @@
 
   /* ───────── Destellos al tocar ───────── */
   const capa = $('#destellos'), dx = capa.getContext('2d');
-  const colores = ['#ffe7a3', '#ffffff', '#bfe0ff', '#e0d2ff', '#a5f2d3'];
+  const colores = ['#ffe7a3', '#ffffff', '#bfe0ff', '#e0d2ff', '#ffd3e2'];
   let chispas = [], lluviaHasta = 0;
 
   function medirDestellos() {
@@ -1122,7 +1055,6 @@
     const escala = [1047, 1175, 1319, 1568, 1760, 2093, 2349];
     for (let i = 0; i < 9; i++) campanita(elige(escala), .05 + i * .11 + azar(0, .05), azar(.6, 1), .13 * (1 - i * .08));
   });
-  const sonidoToque = () => conSonido(() => campanita(elige([880, 988, 1047, 1175, 1319]), 0, .28, .09));
   const ACORDES = [[523, 659, 784], [587, 740, 880], [659, 784, 1047]];   // uno por tarjeta
   const sonidoCarta = (i, abre) => conSonido(() => {
     soplido(abre ? 700 : 2200, abre ? 2600 : 800, .38, .3);
@@ -1130,17 +1062,26 @@
     notas.forEach((n, j) => campanita(n, .2 + j * .085, .75, abre ? .17 : .11));
   });
 
-  // Todos los botones y enlaces-botón son interactivos: micro-destello y campanita suave
+  /* ───────── Todos los botones responden: sonido, rebote y destellos ─────────
+     El globo de nieve y las tarjetas quedan fuera porque ya tienen su propio efecto. */
+  const NOTAS_TEMA = { noche: [523, 784], alba: [659, 988], aurora: [740, 1109] };
+  function notasDe(b) {
+    if (b.dataset.tema) return NOTAS_TEMA[b.dataset.tema];
+    if (b.matches('[data-cerrar], #introSaltar, #borrarDeseos')) return [784, 587];
+    if (b.matches('#introComenzar, #abrirSorpresa, #darAbrazo, #secreta, #verDibujo')) return [659, 784, 988, 1319];
+    if (b.matches('#rapidos button, #formDeseo button')) return [587, 880, 1175];
+    return [784, 1047];
+  }
   document.addEventListener('click', e => {
-    const btn = e.target.closest('button, a.boton');
-    if (!btn || btn.disabled) return;
-    if (btn.id === 'bola' || btn.id === 'agitar' || btn.classList.contains('carta')) return;
-    sonidoToque();
-    const r = btn.getBoundingClientRect();
-    const cxBtn = e.clientX || (r.left + r.width / 2);
-    const cyBtn = e.clientY || (r.top + r.height / 2);
-    estallido(cxBtn, cyBtn, 7);
-  });
+    const b = e.target.closest && e.target.closest('button, a.boton');
+    if (!b || b.disabled || b.matches('#bola, #agitar, .carta')) return;
+    const r = b.getBoundingClientRect(), teclado = !e.detail;
+    const x = teclado ? r.left + r.width / 2 : e.clientX, y = teclado ? r.top + r.height / 2 : e.clientY;
+    conSonido(() => notasDe(b).forEach((n, i) => campanita(n, i * .07, .5, .12)));
+    if (pocoMovimiento) return;
+    b.animate([{ scale: 1 }, { scale: .92, offset: .25 }, { scale: 1.06, offset: .6 }, { scale: 1 }], { duration: 380, easing: 'ease-out' });
+    for (let i = 0; i < 9; i++) chispa(x, y, { vx: azar(-110, 110), vy: azar(-150, 10), r: azar(4, 8), dura: azar(.5, .9) });
+  }, true);
 
   /* ───────── Globo de nieve ───────── */
   const bola = $('#bola'), cb = $('#nieveBola'), bx = cb.getContext('2d');
@@ -1264,18 +1205,18 @@
 
   /* ───────── Globos de deseos ───────── */
   const URL_GLOBO = 'https://i.pinimg.com/736x/e6/85/bc/e685bc9233e63a129bb8941d7b09be5a.jpg';
-  // Solo colores azul, verde, morado, celeste y sus mezclas
   const tintes = [                                     // [globo, cinta]
-    ['#cfe5ff', '#5b8fd9'], // celeste
-    ['#b8d4ff', '#3f6fc2'], // azul
-    ['#cdf3e6', '#46a88a'], // verde menta
-    ['#e0d6ff', '#8f72d9'], // morado
-    ['#c6eef7', '#489fb8']  // mezcla celeste-verde
+    ['#b9d2ff', '#4f7fe0'],                                             // azul
+    ['#c4f0d8', '#3fae86'],                                             // verde
+    ['#dccfff', '#8f74dc'],                                             // morado
+    ['#c6efff', '#42aedb'],                                             // celeste
+    ['linear-gradient(160deg, #c6efff, #dccfff)', '#7391e4'],           // celeste + morado
+    ['linear-gradient(160deg, #c4f0d8, #b9d2ff)', '#3f9fc0']            // verde + azul
   ];
   const copo = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-5V5M-4.3-2.5 4.3 2.5M-4.3 2.5 4.3-2.5"/>`;
   const destello = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-6 1.5-1.5 6 0 1.5 1.5 0 6-1.5 1.5-6 0-1.5-1.5z"/>`;
   const luces = [[13, 79], [25, 86], [38, 90], [51, 91], [64, 89.5], [76, 85], [88, 78]]
-    .map(([x, y], i) => `<circle class="luz" cx="${x}" cy="${y + 3}" r="2.7" fill="${['#8fc2ff', '#7de8c8', '#b7a2f2', '#bfefff'][i % 4]}" stroke="#fff" stroke-width=".7"/>`).join('');
+    .map(([x, y], i) => `<circle class="luz" cx="${x}" cy="${y + 3}" r="2.7" fill="${['#6f9dff', '#6fdcae', '#b196f5', '#7fdcff'][i % 4]}" stroke="#fff" stroke-width=".7"/>`).join('');
   const ADORNO = `<svg class="adorno" viewBox="0 0 100 108">
       <g stroke="#fff" stroke-width="1.5" stroke-linecap="round">${copo(50, 11, 1.1)}${copo(70, 17, .8)}${copo(84, 31, .7)}${copo(16, 34, .7)}</g>
       <path d="M2 68Q50 112 98 68L98 108H2z" fill="var(--cinta)" opacity=".28"/>
@@ -1489,8 +1430,8 @@
   function cerrar() {
     if (!abierta) return;
     clearTimeout(reloj);
+    pararDibujo();
     lluviaHasta = 0;
-    if (abierta.id === 'modalEcuaciones') detenerEcuaciones();
     abierta.hidden = true;
     abierta = null;
     $('#pagina').inert = false;
@@ -1524,146 +1465,126 @@
     $('#escondido [data-cerrar]').focus({ preventScroll: true });
   });
 
-  /* ───────── Cinnamoroll en ecuaciones paramétricas f(t) ───────── */
-  const eqCanvas = $('#eqCanvas'), eqCtx = eqCanvas.getContext('2d');
-  const eqNombreEl = $('#eqNombre'), eqFormulaEl = $('#eqFormula');
-  let eqEjesOn = true, eqRellenoOn = true, eqRaf = null;
-  let eqW = 0, eqH = 0, eqScale = 40, eqOX = 0, eqOY = 0, eqShapeIdx = 0, eqPtIdx = 0;
-
-  function ellipsePts(cx, cy, rx, ry, rotDeg = 0, steps = 80) {
-    const rad = rotDeg * Math.PI / 180, cosR = Math.cos(rad), sinR = Math.sin(rad);
-    const pts = [];
-    for (let i = 0; i <= steps; i++) {
-      const t = (Math.PI * 2 * i) / steps;
-      const px = rx * Math.cos(t), py = ry * Math.sin(t);
-      pts.push({ x: cx + px * cosR - py * sinR, y: cy + px * sinR + py * cosR });
-    }
-    return pts;
+  /* ───────── Dibujo con ecuaciones ─────────
+     Cada parte es una curva paramétrica en el plano (y positiva hacia arriba).
+     Se trazan en este orden; para cambiar el dibujo basta con editar la lista. */
+  const VISTA = 8.4;                                   // unidades visibles a lo ancho y a lo alto
+  const lienzoD = $('#plano'), gd = lienzoD.getContext('2d');
+  const muestrea = (fn, a, b, n = 160) => Array.from({ length: n + 1 }, (_, i) => fn(a + (b - a) * i / n));
+  function ellipsePts(cx, cy, rx, ry, rotDeg = 0, steps = 140) {
+    const q = rotDeg * Math.PI / 180, co = Math.cos(q), se = Math.sin(q);
+    return muestrea(t => {
+      const x = rx * Math.cos(t), y = ry * Math.sin(t);
+      return [cx + x * co - y * se, cy + x * se + y * co];
+    }, 0, Math.PI * 2, steps);
   }
-
-  const eqShapes = [
-    { name: 'Oreja izquierda', formula: '(x = -3.1 + R(-22°)(2.35cos t, 0.9sin t))', stroke: '#9fd8ff', fill: '#ffffff', pts: ellipsePts(-3.05, 0.35, 2.35, 0.9, -22, 85) },
-    { name: 'Oreja derecha',   formula: '(x = 3.1 + R(22°)(2.35cos t, 0.9sin t))',   stroke: '#9fd8ff', fill: '#ffffff', pts: ellipsePts(3.05, 0.35, 2.35, 0.9, 22, 85) },
-    { name: 'Cabeza',          formula: '(x/2.25)² + (y/1.58)² = 1',                 stroke: '#9fd8ff', fill: '#ffffff', pts: ellipsePts(0, 0.05, 2.25, 1.58, 0, 96) },
-    { name: 'Mejilla izquierda', formula: '((x+1.35)/0.38)² + ((y-0.38)/0.22)² = 1', stroke: '#f9a8d4', fill: 'rgba(255, 200, 221, 0.92)', pts: ellipsePts(-1.35, 0.38, 0.38, 0.22, 0, 44) },
-    { name: 'Mejilla derecha',   formula: '((x-1.35)/0.38)² + ((y-0.38)/0.22)² = 1', stroke: '#f9a8d4', fill: 'rgba(255, 200, 221, 0.92)', pts: ellipsePts(1.35, 0.38, 0.38, 0.22, 0, 44) },
-    { name: 'Ojito izquierdo',   formula: '((x+0.92)/0.21)² + ((y-0.02)/0.27)² = 1', stroke: '#38bdf8', fill: '#4ea8de', pts: ellipsePts(-0.92, 0.02, 0.21, 0.27, 0, 40) },
-    { name: 'Ojito derecho',     formula: '((x-0.92)/0.21)² + ((y-0.02)/0.27)² = 1', stroke: '#38bdf8', fill: '#4ea8de', pts: ellipsePts(0.92, 0.02, 0.21, 0.27, 0, 40) },
-    { name: 'Brillo ojo izquierdo', formula: '(x+0.98)² + (y+0.07)² = 0.07²',        stroke: '#ffffff', fill: '#ffffff', pts: ellipsePts(-0.98, -0.07, 0.07, 0.07, 0, 24) },
-    { name: 'Brillo ojo derecho',   formula: '(x-0.86)² + (y+0.07)² = 0.07²',        stroke: '#ffffff', fill: '#ffffff', pts: ellipsePts(0.86, -0.07, 0.07, 0.07, 0, 24) },
-    {
-      name: 'Boquita "w"',
-      formula: 'y = 0.25 + 0.17·|sin(π·x / 0.42)|',
-      stroke: '#4ea8de', fill: null,
-      pts: Array.from({ length: 61 }, (_, i) => {
-        const u = -1 + (2 * i) / 60;
-        return { x: u * 0.42, y: 0.25 + Math.abs(Math.sin(u * Math.PI)) * 0.17 };
-      })
-    },
-    {
-      name: 'Estrellita dorada',
-      formula: 'r(t) = 0.28 + 0.14·cos(5t)',
-      stroke: '#fde68a', fill: '#fde68a',
-      pts: Array.from({ length: 81 }, (_, i) => {
-        const t = (Math.PI * 2 * i) / 80;
-        const r = 0.28 + 0.14 * Math.cos(5 * t);
-        return { x: 2.65 + r * Math.cos(t - Math.PI / 2), y: -1.65 + r * Math.sin(t - Math.PI / 2) };
-      })
-    }
+  const arco = (cx, cy, rad, a, b) => muestrea(t => [cx + rad * Math.cos(t), cy + rad * Math.sin(t)], a, b, 120);
+  const DOSPI = Math.PI * 2;
+  const partes = [
+    { n: 'Luna', e: 'x² + (y + 0.6)² = 3²,  con x² + (y − 1.35)² ≥ 4.1²', b: '#fde68a', f: '#fdf0b8',
+      p: [...arco(0, -.6, 3, Math.PI * 10 / 9, Math.PI * 17 / 9), ...arco(0, 1.347, 4.097, -.812, -Math.PI + .812)] },
+    { n: 'Plumita izquierda', e: '(x, y) = (−1.3, 2.2) + R(28°)(0.32 cos t, 0.72 sen t)', b: '#a78bfa', f: '#b9a2f5', p: ellipsePts(-1.3, 2.2, .32, .72, 28) },
+    { n: 'Plumita derecha', e: '(x, y) = (1.3, 2.2) + R(−28°)(0.32 cos t, 0.72 sen t)', b: '#a78bfa', f: '#b9a2f5', p: ellipsePts(1.3, 2.2, .32, .72, -28) },
+    { n: 'Cuerpo', e: '(x / 1.5)² + ((y + 0.85) / 1.85)² = 1', b: '#a78bfa', f: '#cbbafa', p: ellipsePts(0, -.85, 1.5, 1.85) },
+    { n: 'Pancita', e: '(x / 1.02)² + ((y + 1.25) / 1.2)² = 1', b: '#c9bdf7', f: '#efe9ff', p: ellipsePts(0, -1.25, 1.02, 1.2) },
+    { n: 'Alita izquierda', e: '(x, y) = (−1.45, −0.95) + R(−14°)(0.42 cos t, 1.1 sen t)', b: '#5cc8c0', f: '#a5e6dd', p: ellipsePts(-1.45, -.95, .42, 1.1, -14) },
+    { n: 'Alita derecha', e: '(x, y) = (1.45, −0.95) + R(14°)(0.42 cos t, 1.1 sen t)', b: '#5cc8c0', f: '#a5e6dd', p: ellipsePts(1.45, -.95, .42, 1.1, 14) },
+    { n: 'Cabeza', e: '(x / 1.95)² + ((y − 1.05) / 1.42)² = 1', b: '#a78bfa', f: '#cbbafa', p: ellipsePts(0, 1.05, 1.95, 1.42) },
+    { n: 'Antifaz izquierdo', e: '(x + 0.76)² + (y − 1.1)² = 0.8²', b: '#c9bdf7', f: '#f4f0ff', p: ellipsePts(-.76, 1.1, .8, .8) },
+    { n: 'Antifaz derecho', e: '(x − 0.76)² + (y − 1.1)² = 0.8²', b: '#c9bdf7', f: '#f4f0ff', p: ellipsePts(.76, 1.1, .8, .8) },
+    { n: 'Ojo izquierdo', e: '(x + 0.72)² + (y − 1.1)² = 0.48²', b: '#7c6be0', f: '#3b3580', p: ellipsePts(-.72, 1.1, .48, .48) },
+    { n: 'Ojo derecho', e: '(x − 0.72)² + (y − 1.1)² = 0.48²', b: '#7c6be0', f: '#3b3580', p: ellipsePts(.72, 1.1, .48, .48) },
+    { n: 'Brillo izquierdo', e: '(x + 0.56)² + (y − 1.27)² = 0.15²', b: '#ffffff', f: '#ffffff', p: ellipsePts(-.56, 1.27, .15, .15, 0, 50) },
+    { n: 'Brillo derecho', e: '(x − 0.88)² + (y − 1.27)² = 0.15²', b: '#ffffff', f: '#ffffff', p: ellipsePts(.88, 1.27, .15, .15, 0, 50) },
+    { n: 'Piquito (astroide)', e: '(x, y) = (0.2 cos³t, 0.6 + 0.3 sen³t)', b: '#f6b94b', f: '#ffd27a', p: muestrea(t => [.2 * Math.cos(t) ** 3, .6 + .3 * Math.sin(t) ** 3], 0, DOSPI) },
+    { n: 'Patita izquierda', e: '((x + 0.5) / 0.32)² + ((y + 2.68) / 0.16)² = 1', b: '#f6b94b', f: '#ffd27a', p: ellipsePts(-.5, -2.68, .32, .16) },
+    { n: 'Patita derecha', e: '((x − 0.5) / 0.32)² + ((y + 2.68) / 0.16)² = 1', b: '#f6b94b', f: '#ffd27a', p: ellipsePts(.5, -2.68, .32, .16) },
+    { n: 'Corazón', e: 'x = 0.6 sen³t,  y = −1.2 + (13 cos t − 5 cos 2t − 2 cos 3t − cos 4t) / 27', b: '#f28bb3', f: '#ffb8d2',
+      p: muestrea(t => [.6 * Math.sin(t) ** 3, -1.2 + (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 27], 0, DOSPI) },
+    { n: 'Copo de seis pétalos', e: 'r(t) = 0.5·|cos(3t)|', b: '#9fdcff', f: '#d8f2ff',
+      p: muestrea(t => { const q = .5 * Math.abs(Math.cos(3 * t)); return [-2.95 + q * Math.cos(t), 2.5 + q * Math.sin(t)]; }, 0, DOSPI, 240) },
+    { n: 'Estrellita dorada', e: 'r(t) = 0.28 + 0.14·cos(5t)', b: '#fde68a', f: '#fde68a',
+      p: muestrea(t => { const q = .28 + .14 * Math.cos(5 * t), a = t + Math.PI / 2; return [2.95 + q * Math.cos(a), 2.6 + q * Math.sin(a)]; }, 0, DOSPI, 200) }
   ];
-
-  function medirEcuaciones() {
-    const rect = eqCanvas.parentElement.getBoundingClientRect();
-    const d = Math.min(devicePixelRatio || 1, 2);
-    eqW = Math.max(260, rect.width); eqH = Math.max(170, rect.height);
-    eqCanvas.width = eqW * d; eqCanvas.height = eqH * d;
-    eqCtx.setTransform(d, 0, 0, d, 0, 0);
-    eqScale = Math.min(eqW / 12.2, eqH / 6.2);
-    eqOX = eqW / 2; eqOY = eqH / 2 + eqScale * 0.1;
+  // Duración según el largo de cada curva
+  for (const q of partes) {
+    let largo = 0;
+    for (let i = 1; i < q.p.length; i++) largo += Math.hypot(q.p[i][0] - q.p[i - 1][0], q.p[i][1] - q.p[i - 1][1]);
+    q.dura = Math.max(.4, Math.min(1.7, largo * .17));
   }
 
-  function aLienzoEq(p) { return { x: eqOX + p.x * eqScale, y: eqOY + p.y * eqScale }; }
+  let cuadroD = 0, antesD = 0, iParte = 0, avanceD = 0, ejes = true, relleno = true;
 
-  function pintarEjesEq() {
-    if (!eqEjesOn) return;
-    eqCtx.save();
-    eqCtx.strokeStyle = 'rgba(186, 230, 253, .12)'; eqCtx.lineWidth = 1;
-    const mx = Math.ceil(eqW / (2 * eqScale)) + 1, my = Math.ceil(eqH / (2 * eqScale)) + 1;
-    for (let gx = -mx; gx <= mx; gx++) { const x = eqOX + gx * eqScale; eqCtx.beginPath(); eqCtx.moveTo(x, 0); eqCtx.lineTo(x, eqH); eqCtx.stroke(); }
-    for (let gy = -my; gy <= my; gy++) { const y = eqOY + gy * eqScale; eqCtx.beginPath(); eqCtx.moveTo(0, y); eqCtx.lineTo(eqW, y); eqCtx.stroke(); }
-    eqCtx.strokeStyle = 'rgba(186, 230, 253, .38)'; eqCtx.lineWidth = 1.4;
-    eqCtx.beginPath(); eqCtx.moveTo(0, eqOY); eqCtx.lineTo(eqW, eqOY); eqCtx.moveTo(eqOX, 0); eqCtx.lineTo(eqOX, eqH); eqCtx.stroke();
-    eqCtx.fillStyle = 'rgba(186, 230, 253, .6)'; eqCtx.font = '600 11px ui-monospace, monospace';
-    eqCtx.fillText('x', eqW - 14, eqOY - 6); eqCtx.fillText('y', eqOX + 6, 14);
-    eqCtx.restore();
+  function rotular() {
+    const q = partes[iParte];
+    $('#parteNombre').textContent = q ? q.n : 'Dibujo completo';
+    $('#parteEcuacion').textContent = q ? q.e : `${partes.length} curvas, una sola buhita`;
   }
-
-  function cuadroEcuaciones() {
-    eqCtx.clearRect(0, 0, eqW, eqH);
-    pintarEjesEq();
-
-    for (let s = 0; s < eqShapeIdx; s++) {
-      const sh = eqShapes[s];
-      eqCtx.beginPath();
-      sh.pts.forEach((pt, idx) => { const c = aLienzoEq(pt); idx ? eqCtx.lineTo(c.x, c.y) : eqCtx.moveTo(c.x, c.y); });
-      if (eqRellenoOn && sh.fill) { eqCtx.closePath(); eqCtx.fillStyle = sh.fill; eqCtx.fill(); }
-      eqCtx.strokeStyle = sh.stroke; eqCtx.lineWidth = Math.max(2, eqScale * 0.065);
-      eqCtx.lineCap = 'round'; eqCtx.lineJoin = 'round'; eqCtx.stroke();
+  function pintarDibujo() {
+    const w = lienzoD.clientWidth, h = lienzoD.clientHeight, d = dpr();
+    if (!w) return;
+    if (lienzoD.width !== Math.round(w * d) || lienzoD.height !== Math.round(h * d)) { lienzoD.width = Math.round(w * d); lienzoD.height = Math.round(h * d); }
+    const k = Math.min(w / VISTA, h / VISTA), X = x => w / 2 + x * k, Y = y => h / 2 - (y + .35) * k;
+    gd.setTransform(d, 0, 0, d, 0, 0);
+    gd.clearRect(0, 0, w, h);
+    if (ejes) {
+      gd.lineWidth = 1; gd.strokeStyle = 'rgba(159,200,255,.11)'; gd.beginPath();
+      for (let i = -5; i <= 5; i++) { gd.moveTo(X(i), 0); gd.lineTo(X(i), h); gd.moveTo(0, Y(i)); gd.lineTo(w, Y(i)); }
+      gd.stroke();
+      gd.strokeStyle = 'rgba(190,218,255,.5)'; gd.lineWidth = 1.3; gd.beginPath();
+      gd.moveTo(X(0), 0); gd.lineTo(X(0), h); gd.moveTo(0, Y(0)); gd.lineTo(w, Y(0)); gd.stroke();
+      gd.fillStyle = 'rgba(211,226,251,.75)'; gd.font = '600 11px Quicksand, sans-serif';
+      for (let i = -3; i <= 3; i++) if (i) { gd.fillText(i, X(i) + 3, Y(0) + 13); gd.fillText(i, X(0) + 4, Y(i) - 4); }
+      gd.font = 'italic 15px Georgia, serif';
+      gd.fillText('x', w - 14, Y(0) - 7); gd.fillText('y', X(0) + 8, 14);
     }
-
-    if (eqShapeIdx < eqShapes.length) {
-      const sh = eqShapes[eqShapeIdx];
-      eqNombreEl.textContent = sh.name; eqFormulaEl.textContent = sh.formula;
-      const lim = Math.min(eqPtIdx, sh.pts.length - 1);
-      eqCtx.beginPath();
-      for (let i = 0; i <= lim; i++) { const c = aLienzoEq(sh.pts[i]); i ? eqCtx.lineTo(c.x, c.y) : eqCtx.moveTo(c.x, c.y); }
-      eqCtx.strokeStyle = sh.stroke; eqCtx.lineWidth = Math.max(2.3, eqScale * 0.07);
-      eqCtx.lineCap = 'round'; eqCtx.lineJoin = 'round';
-      eqCtx.shadowBlur = 12; eqCtx.shadowColor = sh.stroke; eqCtx.stroke(); eqCtx.shadowBlur = 0;
-
-      const head = aLienzoEq(sh.pts[lim]);
-      eqCtx.beginPath(); eqCtx.arc(head.x, head.y, 4.5, 0, Math.PI * 2);
-      eqCtx.fillStyle = '#fde68a'; eqCtx.shadowBlur = 14; eqCtx.shadowColor = '#fde68a';
-      eqCtx.fill(); eqCtx.shadowBlur = 0;
-
-      eqPtIdx += 2;
-      if (eqPtIdx >= sh.pts.length) { eqPtIdx = 0; eqShapeIdx += 1; }
-      eqRaf = requestAnimationFrame(cuadroEcuaciones);
-    } else {
-      eqNombreEl.textContent = '¡Cinnamoroll completado!';
-      eqFormulaEl.textContent = '11 curvas paramétricas';
-      eqRaf = null;
+    gd.lineJoin = gd.lineCap = 'round';
+    let punta = null;
+    for (let j = 0; j <= iParte && j < partes.length; j++) {
+      const q = partes[j], lista = j < iParte, n = lista ? q.p.length : Math.max(1, Math.floor(avanceD * (q.p.length - 1)) + 1);
+      gd.beginPath();
+      for (let i = 0; i < n; i++) gd.lineTo(X(q.p[i][0]), Y(q.p[i][1]));
+      if (lista) { gd.closePath(); if (relleno) { gd.fillStyle = q.f; gd.fill(); } }
+      gd.strokeStyle = q.b; gd.lineWidth = Math.max(1.8, k * .055); gd.stroke();
+      if (!lista) punta = q.p[n - 1];
+    }
+    if (punta) {
+      gd.save();
+      gd.fillStyle = '#fde68a'; gd.shadowColor = '#fde68a'; gd.shadowBlur = 18 * d;
+      gd.beginPath(); gd.arc(X(punta[0]), Y(punta[1]), 5, 0, DOSPI); gd.fill(); gd.fill();
+      gd.restore();
     }
   }
-
-  function detenerEcuaciones() { if (eqRaf) { cancelAnimationFrame(eqRaf); eqRaf = null; } }
-  function iniciarEcuaciones() {
-    detenerEcuaciones();
-    medirEcuaciones();
-    eqShapeIdx = 0; eqPtIdx = 0;
-    eqRaf = requestAnimationFrame(cuadroEcuaciones);
+  function pasoDibujo(ahora) {
+    avanceD += Math.min(.05, Math.max(0, (ahora - antesD) / 1000)) / partes[iParte].dura;
+    antesD = ahora;
+    if (avanceD >= 1) {
+      avanceD = 0; iParte++;
+      const nota = [523, 587, 659, 784, 880][iParte % 5] * (iParte > 10 ? 2 : 1);
+      conSonido(() => campanita(nota, 0, .5, .05));
+      rotular();
+    }
+    pintarDibujo();
+    cuadroD = iParte < partes.length ? requestAnimationFrame(pasoDibujo) : 0;
   }
-
-  $('#abrirEcuaciones').addEventListener('click', () => {
-    $('#escondido').hidden = true;
-    abrir($('#modalEcuaciones'));
-    iniciarEcuaciones();
-    $('#modalEcuaciones .eq-close').focus({ preventScroll: true });
+  function pararDibujo() { cancelAnimationFrame(cuadroD); cuadroD = 0; }
+  function empezarDibujo() {
+    pararDibujo();
+    iParte = pocoMovimiento ? partes.length : 0;       // con movimiento reducido se muestra ya terminado
+    avanceD = 0; antesD = performance.now();
+    rotular(); pintarDibujo();
+    if (!pocoMovimiento) cuadroD = requestAnimationFrame(pasoDibujo);
+  }
+  $('#verDibujo').addEventListener('click', () => {
+    cerrar();                                          // al cerrar el dibujo, el foco vuelve a la estrella
+    abrir($('#dibujo'));
+    $('#redibujar').focus({ preventScroll: true });
+    empezarDibujo();
   });
-  $('#eqReplay').addEventListener('click', iniciarEcuaciones);
-  $('#eqEjes').addEventListener('click', e => {
-    eqEjesOn = !eqEjesOn;
-    e.currentTarget.setAttribute('aria-pressed', eqEjesOn);
-    if (!eqRaf) cuadroEcuaciones();
-  });
-  $('#eqRelleno').addEventListener('click', e => {
-    eqRellenoOn = !eqRellenoOn;
-    e.currentTarget.setAttribute('aria-pressed', eqRellenoOn);
-    if (!eqRaf) cuadroEcuaciones();
-  });
-  addEventListener('resize', () => {
-    if (!$('#modalEcuaciones').hidden) { medirEcuaciones(); if (!eqRaf) cuadroEcuaciones(); }
-  });
+  $('#redibujar').addEventListener('click', empezarDibujo);
+  $('#verEjes').addEventListener('click', e => { ejes = !ejes; e.currentTarget.setAttribute('aria-pressed', ejes); pintarDibujo(); });
+  $('#verRelleno').addEventListener('click', e => { relleno = !relleno; e.currentTarget.setAttribute('aria-pressed', relleno); pintarDibujo(); });
+  addEventListener('resize', () => { if (abierta === $('#dibujo')) pintarDibujo(); });
 
   /* ───────── Secuencia del abrazo ───────── */
   let reloj, toma = 0;
