@@ -131,15 +131,24 @@
     display: inline-flex; align-items: center; justify-content: center; gap: .55rem; text-decoration: none;
     transition: transform .2s ease, box-shadow .2s ease, opacity .2s ease;
   }
-  .boton:hover { transform: translateY(-2px); }
-  .boton:active { transform: scale(.97); }
+  .boton:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(10, 20, 60, .28); }
+  .boton:active { transform: scale(.96); }
   .boton:disabled { opacity: .62; cursor: not-allowed; transform: none; }
   .boton-2 {
     min-height: 46px; padding: .6rem 1.15rem; border-radius: 999px; border: 1.5px solid var(--borde);
-    background: var(--campo); color: var(--texto); transition: transform .2s ease, border-color .2s ease;
+    background: var(--campo); color: var(--texto);
+    transition: transform .2s ease, border-color .2s ease, background .2s ease;
   }
-  .boton-2:hover { border-color: var(--texto-2); }
+  .boton-2:hover { border-color: var(--texto-2); transform: translateY(-1px); }
   .boton-2:active { transform: scale(.96); }
+
+  /* Retroalimentación interactiva global para botones */
+  button:not(:disabled), a.boton {
+    transition: transform .18s ease, box-shadow .2s ease, border-color .2s ease, background .2s ease, opacity .2s ease;
+  }
+  button:not(:disabled):active, a.boton:active {
+    transform: scale(.95);
+  }
 
   /* Marco de foto: la nube de fondo es también el respaldo si la imagen no llega */
   .foto {
@@ -240,7 +249,7 @@
   @keyframes luz { from { opacity: .45; } }
   .globo .brillos { position: absolute; left: -9%; top: -5%; width: 118%; overflow: visible; fill: #ffe08a; z-index: 2; }
   .globo .mono { width: 62%; margin-top: -7px; position: relative; z-index: 2; overflow: visible; filter: drop-shadow(0 4px 6px rgba(12, 22, 62, .22)); }
-  .globo .texto { max-width: 190px; padding: .4rem .85rem; border-radius: 16px; margin-top: -4px; background: #fff; border: 2px solid var(--cinta); outline: 1.5px dashed var(--cinta); outline-offset: -6px; padding: .6rem .95rem; color: #26376a; font-weight: 700; font-size: .92rem; line-height: 1.25; text-align: center; overflow-wrap: anywhere; box-shadow: 0 8px 18px rgba(12, 22, 62, .24); }
+  .globo .texto { max-width: 190px; border-radius: 16px; margin-top: -4px; background: #fff; border: 2px solid var(--cinta); outline: 1.5px dashed var(--cinta); outline-offset: -6px; padding: .6rem .95rem; color: #26376a; font-weight: 700; font-size: .92rem; line-height: 1.25; text-align: center; overflow-wrap: anywhere; box-shadow: 0 8px 18px rgba(12, 22, 62, .24); }
 
   /* ───────── Tarjetas volteables ───────── */
   .carril { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 1rem max(1.25rem, calc(50vw - 150px)) 1.75rem; }
@@ -281,6 +290,60 @@
   #toma2.activa > img { animation: abraza 6s ease-out both; transform-origin: 54% 32%; }
   @keyframes acerca { from { transform: scale(1); } to { transform: scale(1.2); } }
   @keyframes abraza { from { transform: scale(1.14); } to { transform: scale(1); } }
+
+  /* ───────── Modal Cinnamoroll en Ecuaciones f(t) ───────── */
+  .eq-panel {
+    width: min(100%, 580px);
+    border-radius: 30px;
+    background: #0c1630;
+    color: #f3f8ff;
+    border: 1.5px solid rgba(159, 216, 255, .35);
+    box-shadow: 0 30px 80px rgba(4, 10, 30, .65);
+    overflow: hidden;
+    animation: sube .55s cubic-bezier(.2, 1.2, .4, 1);
+  }
+  .eq-head {
+    display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+    padding: .9rem 1.2rem;
+    background: rgba(20, 36, 78, .85);
+    border-bottom: 1px solid rgba(159, 216, 255, .2);
+  }
+  .eq-close {
+    width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22);
+    background: rgba(255,255,255,.08); color: #f3f8ff; font-size: 1.4rem; line-height: 1;
+    display: grid; place-items: center;
+  }
+  .eq-close:hover { background: rgba(255,255,255,.18); }
+  .eq-stage {
+    position: relative; width: 100%; aspect-ratio: 16 / 10;
+    background: radial-gradient(circle at 50% 45%, #162957 0%, #091229 100%);
+  }
+  .eq-stage canvas { display: block; width: 100%; height: 100%; }
+  .eq-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem;
+    padding: .65rem 1rem;
+    background: rgba(12, 22, 52, .95);
+    border-top: 1px solid rgba(159, 216, 255, .18);
+    font-size: .82rem;
+  }
+  .eq-bar code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: #fde68a; background: rgba(255,255,255,.07);
+    padding: .22rem .55rem; border-radius: 8px;
+    font-size: .78rem;
+  }
+  .eq-actions {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: .55rem;
+    padding: .85rem 1rem 1.1rem;
+    background: rgba(16, 28, 62, .9);
+  }
+  .eq-actions .boton-2 {
+    min-height: 42px; padding: .45rem 1rem; font-size: .9rem;
+    background: rgba(255,255,255,.1); color: #f3f8ff; border-color: rgba(159,216,255,.32);
+  }
+  .eq-actions .boton-2[aria-pressed="true"] {
+    background: #d6eaff; color: #1a2a5c; border-color: #d6eaff;
+  }
 
   /* ───────── Estrella escondida y constelación ───────── */
   #secreta { position: absolute; top: 17%; right: 14%; width: 52px; height: 52px; padding: 15px; border: 0; background: none; border-radius: 50%; }
@@ -529,8 +592,33 @@
 <div class="ventana" id="escondido" role="dialog" aria-modal="true" aria-labelledby="textoEscondido" hidden>
   <div class="nota p-8 text-center">
     <svg viewBox="0 0 24 24" class="w-14 mx-auto mb-4" fill="#ffd05e" aria-hidden="true"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"/></svg>
-    <p id="textoEscondido" class="fredoka text-2xl leading-snug mb-7">Encontraste el deseo escondido: que todo lo bonito te encuentre en el 2027 ✨</p>
-    <button class="boton" type="button" data-cerrar>Seguir mirando el cielo</button>
+    <p id="textoEscondido" class="fredoka text-2xl leading-snug mb-6">Encontraste el deseo escondido: que todo lo bonito te encuentre en el 2027 ✨</p>
+    <div class="flex flex-col items-center gap-3">
+      <button class="boton" type="button" data-cerrar>Seguir mirando el cielo</button>
+      <button class="boton-2" type="button" id="abrirEcuaciones">Ver a Cinnamoroll en ecuaciones f(t)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Cinnamoroll en Ecuaciones Paramétricas f(t) -->
+<div class="ventana" id="modalEcuaciones" role="dialog" aria-modal="true" aria-labelledby="tituloEcuaciones" hidden>
+  <div class="eq-panel">
+    <div class="eq-head">
+      <h2 id="tituloEcuaciones" class="fredoka text-lg sm:text-xl font-medium" style="margin:0;color:#d6eaff">Cinnamoroll en ecuaciones f(t)</h2>
+      <button class="eq-close" type="button" data-cerrar aria-label="Cerrar animación">&times;</button>
+    </div>
+    <div class="eq-stage">
+      <canvas id="eqCanvas" aria-label="Dibujo paramétrico de Cinnamoroll trazándose en vivo"></canvas>
+    </div>
+    <div class="eq-bar">
+      <span id="eqNombre" class="font-bold text-sky-200">Preparando curvas...</span>
+      <code id="eqFormula">(x(t), y(t))</code>
+    </div>
+    <div class="eq-actions">
+      <button id="eqReplay" class="boton-2" type="button">↻ Volver a dibujar</button>
+      <button id="eqEjes" class="boton-2" type="button" aria-pressed="true"># Ejes</button>
+      <button id="eqRelleno" class="boton-2" type="button" aria-pressed="true">✨ Relleno</button>
+    </div>
   </div>
 </div>
 
@@ -636,6 +724,17 @@
     const ESFERAS = ['#ffd05e', '#ff8fb4', '#8fc2ff', '#c3a8ff'].map(luz);
     const ORO = luz('#ffd05e'), NIEVE = luz('#e6f3ff'), TRONCO = luz('#c98f5e');
 
+    // Destellos de nieve y luz ambientales que permanecen en el fondo durante toda la intro
+    const chispasFondo = Array.from({ length: 120 }, () => ({
+      u: Math.random(),
+      v: Math.random(),
+      r: azar(4.5, 11),
+      velY: azar(.012, .038),
+      fase: azar(0, TAU),
+      onda: azar(.002, .009),
+      img: Math.random() < .68 ? NIEVE : (Math.random() < .5 ? ORO : ESFERAS[Math.floor(Math.random() * ESFERAS.length)])
+    }));
+
     const curva = (t, fase = 0, k = 1) => {
       const a = TAU * VUELTAS * t + fase, r = (1 - t) * k;
       return [r * Math.cos(a), r * Math.sin(a), ALTO * t];
@@ -662,7 +761,7 @@
     const punto = (img, x, y, tam, alfa) => { c.globalAlpha = alfa; c.drawImage(img, x - tam / 2, y - tam / 2, tam, tam); };
 
     /* ── Fuegos artificiales ── */
-    const TONOS = ['#ffe08a', '#ff9dbb', '#9fd0ff', '#cdb6ff', '#a5f2d3', '#ffffff'];
+    const TONOS = ['#ffe08a', '#9fd0ff', '#cdb6ff', '#a5f2d3', '#ffffff', '#7de8c8'];
     let fuegos = [];
     function cohete(x, y, grande) {
       const n = grande ? 110 : 72, tipo = Math.random(), fuerza = Math.min(W, H) * (grande ? .95 : azar(.55, .78));
@@ -730,6 +829,19 @@
       c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
       c.clearRect(0, 0, W, H);
       c.globalCompositeOperation = 'lighter';
+
+      // Mantener siempre vivos los destellos de nieve y luz adornando el árbol
+      for (const s of chispasFondo) {
+        if (!quieto) {
+          s.v += s.velY * dt;
+          if (s.v > 1.04) { s.v = -0.04; s.u = Math.random(); }
+        }
+        const sx = (s.u + Math.sin(t * .7 + s.fase) * s.onda) * W;
+        const sy = s.v * H;
+        const centelleo = .32 + .52 * Math.abs(Math.sin(t * 2.1 + s.fase));
+        punto(s.img, sx, sy, s.r, centelleo);
+      }
+
       pintarFuegos(dt);
 
       for (const p of puntos) {
@@ -898,7 +1010,7 @@
 
   /* ───────── Destellos al tocar ───────── */
   const capa = $('#destellos'), dx = capa.getContext('2d');
-  const colores = ['#ffe7a3', '#ffffff', '#bfe0ff', '#e0d2ff', '#ffd3e2'];
+  const colores = ['#ffe7a3', '#ffffff', '#bfe0ff', '#e0d2ff', '#a5f2d3'];
   let chispas = [], lluviaHasta = 0;
 
   function medirDestellos() {
@@ -1010,11 +1122,24 @@
     const escala = [1047, 1175, 1319, 1568, 1760, 2093, 2349];
     for (let i = 0; i < 9; i++) campanita(elige(escala), .05 + i * .11 + azar(0, .05), azar(.6, 1), .13 * (1 - i * .08));
   });
+  const sonidoToque = () => conSonido(() => campanita(elige([880, 988, 1047, 1175, 1319]), 0, .28, .09));
   const ACORDES = [[523, 659, 784], [587, 740, 880], [659, 784, 1047]];   // uno por tarjeta
   const sonidoCarta = (i, abre) => conSonido(() => {
     soplido(abre ? 700 : 2200, abre ? 2600 : 800, .38, .3);
     const notas = abre ? ACORDES[i] : ACORDES[i].slice(0, 2).reverse();
     notas.forEach((n, j) => campanita(n, .2 + j * .085, .75, abre ? .17 : .11));
+  });
+
+  // Todos los botones y enlaces-botón son interactivos: micro-destello y campanita suave
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('button, a.boton');
+    if (!btn || btn.disabled) return;
+    if (btn.id === 'bola' || btn.id === 'agitar' || btn.classList.contains('carta')) return;
+    sonidoToque();
+    const r = btn.getBoundingClientRect();
+    const cxBtn = e.clientX || (r.left + r.width / 2);
+    const cyBtn = e.clientY || (r.top + r.height / 2);
+    estallido(cxBtn, cyBtn, 7);
   });
 
   /* ───────── Globo de nieve ───────── */
@@ -1139,13 +1264,18 @@
 
   /* ───────── Globos de deseos ───────── */
   const URL_GLOBO = 'https://i.pinimg.com/736x/e6/85/bc/e685bc9233e63a129bb8941d7b09be5a.jpg';
+  // Solo colores azul, verde, morado, celeste y sus mezclas
   const tintes = [                                     // [globo, cinta]
-    ['#cfe5ff', '#6f9fe6'], ['#ffdbe8', '#ee8fb1'], ['#e3d8ff', '#a088e0'], ['#fff0bf', '#e3ab3c'], ['#cdf3e6', '#54b594']
+    ['#cfe5ff', '#5b8fd9'], // celeste
+    ['#b8d4ff', '#3f6fc2'], // azul
+    ['#cdf3e6', '#46a88a'], // verde menta
+    ['#e0d6ff', '#8f72d9'], // morado
+    ['#c6eef7', '#489fb8']  // mezcla celeste-verde
   ];
   const copo = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-5V5M-4.3-2.5 4.3 2.5M-4.3 2.5 4.3-2.5"/>`;
   const destello = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-6 1.5-1.5 6 0 1.5 1.5 0 6-1.5 1.5-6 0-1.5-1.5z"/>`;
   const luces = [[13, 79], [25, 86], [38, 90], [51, 91], [64, 89.5], [76, 85], [88, 78]]
-    .map(([x, y], i) => `<circle class="luz" cx="${x}" cy="${y + 3}" r="2.7" fill="${['#ffd05e', '#ff9dbb', '#8fc2ff', '#b7a2f2'][i % 4]}" stroke="#fff" stroke-width=".7"/>`).join('');
+    .map(([x, y], i) => `<circle class="luz" cx="${x}" cy="${y + 3}" r="2.7" fill="${['#8fc2ff', '#7de8c8', '#b7a2f2', '#bfefff'][i % 4]}" stroke="#fff" stroke-width=".7"/>`).join('');
   const ADORNO = `<svg class="adorno" viewBox="0 0 100 108">
       <g stroke="#fff" stroke-width="1.5" stroke-linecap="round">${copo(50, 11, 1.1)}${copo(70, 17, .8)}${copo(84, 31, .7)}${copo(16, 34, .7)}</g>
       <path d="M2 68Q50 112 98 68L98 108H2z" fill="var(--cinta)" opacity=".28"/>
@@ -1360,6 +1490,7 @@
     if (!abierta) return;
     clearTimeout(reloj);
     lluviaHasta = 0;
+    if (abierta.id === 'modalEcuaciones') detenerEcuaciones();
     abierta.hidden = true;
     abierta = null;
     $('#pagina').inert = false;
@@ -1391,6 +1522,147 @@
     abrir($('#escondido'));
     estallido(r.left + r.width / 2, r.top + r.height / 2, 22);
     $('#escondido [data-cerrar]').focus({ preventScroll: true });
+  });
+
+  /* ───────── Cinnamoroll en ecuaciones paramétricas f(t) ───────── */
+  const eqCanvas = $('#eqCanvas'), eqCtx = eqCanvas.getContext('2d');
+  const eqNombreEl = $('#eqNombre'), eqFormulaEl = $('#eqFormula');
+  let eqEjesOn = true, eqRellenoOn = true, eqRaf = null;
+  let eqW = 0, eqH = 0, eqScale = 40, eqOX = 0, eqOY = 0, eqShapeIdx = 0, eqPtIdx = 0;
+
+  function ellipsePts(cx, cy, rx, ry, rotDeg = 0, steps = 80) {
+    const rad = rotDeg * Math.PI / 180, cosR = Math.cos(rad), sinR = Math.sin(rad);
+    const pts = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = (Math.PI * 2 * i) / steps;
+      const px = rx * Math.cos(t), py = ry * Math.sin(t);
+      pts.push({ x: cx + px * cosR - py * sinR, y: cy + px * sinR + py * cosR });
+    }
+    return pts;
+  }
+
+  const eqShapes = [
+    { name: 'Oreja izquierda', formula: '(x = -3.1 + R(-22°)(2.35cos t, 0.9sin t))', stroke: '#9fd8ff', fill: '#ffffff', pts: ellipsePts(-3.05, 0.35, 2.35, 0.9, -22, 85) },
+    { name: 'Oreja derecha',   formula: '(x = 3.1 + R(22°)(2.35cos t, 0.9sin t))',   stroke: '#9fd8ff', fill: '#ffffff', pts: ellipsePts(3.05, 0.35, 2.35, 0.9, 22, 85) },
+    { name: 'Cabeza',          formula: '(x/2.25)² + (y/1.58)² = 1',                 stroke: '#9fd8ff', fill: '#ffffff', pts: ellipsePts(0, 0.05, 2.25, 1.58, 0, 96) },
+    { name: 'Mejilla izquierda', formula: '((x+1.35)/0.38)² + ((y-0.38)/0.22)² = 1', stroke: '#f9a8d4', fill: 'rgba(255, 200, 221, 0.92)', pts: ellipsePts(-1.35, 0.38, 0.38, 0.22, 0, 44) },
+    { name: 'Mejilla derecha',   formula: '((x-1.35)/0.38)² + ((y-0.38)/0.22)² = 1', stroke: '#f9a8d4', fill: 'rgba(255, 200, 221, 0.92)', pts: ellipsePts(1.35, 0.38, 0.38, 0.22, 0, 44) },
+    { name: 'Ojito izquierdo',   formula: '((x+0.92)/0.21)² + ((y-0.02)/0.27)² = 1', stroke: '#38bdf8', fill: '#4ea8de', pts: ellipsePts(-0.92, 0.02, 0.21, 0.27, 0, 40) },
+    { name: 'Ojito derecho',     formula: '((x-0.92)/0.21)² + ((y-0.02)/0.27)² = 1', stroke: '#38bdf8', fill: '#4ea8de', pts: ellipsePts(0.92, 0.02, 0.21, 0.27, 0, 40) },
+    { name: 'Brillo ojo izquierdo', formula: '(x+0.98)² + (y+0.07)² = 0.07²',        stroke: '#ffffff', fill: '#ffffff', pts: ellipsePts(-0.98, -0.07, 0.07, 0.07, 0, 24) },
+    { name: 'Brillo ojo derecho',   formula: '(x-0.86)² + (y+0.07)² = 0.07²',        stroke: '#ffffff', fill: '#ffffff', pts: ellipsePts(0.86, -0.07, 0.07, 0.07, 0, 24) },
+    {
+      name: 'Boquita "w"',
+      formula: 'y = 0.25 + 0.17·|sin(π·x / 0.42)|',
+      stroke: '#4ea8de', fill: null,
+      pts: Array.from({ length: 61 }, (_, i) => {
+        const u = -1 + (2 * i) / 60;
+        return { x: u * 0.42, y: 0.25 + Math.abs(Math.sin(u * Math.PI)) * 0.17 };
+      })
+    },
+    {
+      name: 'Estrellita dorada',
+      formula: 'r(t) = 0.28 + 0.14·cos(5t)',
+      stroke: '#fde68a', fill: '#fde68a',
+      pts: Array.from({ length: 81 }, (_, i) => {
+        const t = (Math.PI * 2 * i) / 80;
+        const r = 0.28 + 0.14 * Math.cos(5 * t);
+        return { x: 2.65 + r * Math.cos(t - Math.PI / 2), y: -1.65 + r * Math.sin(t - Math.PI / 2) };
+      })
+    }
+  ];
+
+  function medirEcuaciones() {
+    const rect = eqCanvas.parentElement.getBoundingClientRect();
+    const d = Math.min(devicePixelRatio || 1, 2);
+    eqW = Math.max(260, rect.width); eqH = Math.max(170, rect.height);
+    eqCanvas.width = eqW * d; eqCanvas.height = eqH * d;
+    eqCtx.setTransform(d, 0, 0, d, 0, 0);
+    eqScale = Math.min(eqW / 12.2, eqH / 6.2);
+    eqOX = eqW / 2; eqOY = eqH / 2 + eqScale * 0.1;
+  }
+
+  function aLienzoEq(p) { return { x: eqOX + p.x * eqScale, y: eqOY + p.y * eqScale }; }
+
+  function pintarEjesEq() {
+    if (!eqEjesOn) return;
+    eqCtx.save();
+    eqCtx.strokeStyle = 'rgba(186, 230, 253, .12)'; eqCtx.lineWidth = 1;
+    const mx = Math.ceil(eqW / (2 * eqScale)) + 1, my = Math.ceil(eqH / (2 * eqScale)) + 1;
+    for (let gx = -mx; gx <= mx; gx++) { const x = eqOX + gx * eqScale; eqCtx.beginPath(); eqCtx.moveTo(x, 0); eqCtx.lineTo(x, eqH); eqCtx.stroke(); }
+    for (let gy = -my; gy <= my; gy++) { const y = eqOY + gy * eqScale; eqCtx.beginPath(); eqCtx.moveTo(0, y); eqCtx.lineTo(eqW, y); eqCtx.stroke(); }
+    eqCtx.strokeStyle = 'rgba(186, 230, 253, .38)'; eqCtx.lineWidth = 1.4;
+    eqCtx.beginPath(); eqCtx.moveTo(0, eqOY); eqCtx.lineTo(eqW, eqOY); eqCtx.moveTo(eqOX, 0); eqCtx.lineTo(eqOX, eqH); eqCtx.stroke();
+    eqCtx.fillStyle = 'rgba(186, 230, 253, .6)'; eqCtx.font = '600 11px ui-monospace, monospace';
+    eqCtx.fillText('x', eqW - 14, eqOY - 6); eqCtx.fillText('y', eqOX + 6, 14);
+    eqCtx.restore();
+  }
+
+  function cuadroEcuaciones() {
+    eqCtx.clearRect(0, 0, eqW, eqH);
+    pintarEjesEq();
+
+    for (let s = 0; s < eqShapeIdx; s++) {
+      const sh = eqShapes[s];
+      eqCtx.beginPath();
+      sh.pts.forEach((pt, idx) => { const c = aLienzoEq(pt); idx ? eqCtx.lineTo(c.x, c.y) : eqCtx.moveTo(c.x, c.y); });
+      if (eqRellenoOn && sh.fill) { eqCtx.closePath(); eqCtx.fillStyle = sh.fill; eqCtx.fill(); }
+      eqCtx.strokeStyle = sh.stroke; eqCtx.lineWidth = Math.max(2, eqScale * 0.065);
+      eqCtx.lineCap = 'round'; eqCtx.lineJoin = 'round'; eqCtx.stroke();
+    }
+
+    if (eqShapeIdx < eqShapes.length) {
+      const sh = eqShapes[eqShapeIdx];
+      eqNombreEl.textContent = sh.name; eqFormulaEl.textContent = sh.formula;
+      const lim = Math.min(eqPtIdx, sh.pts.length - 1);
+      eqCtx.beginPath();
+      for (let i = 0; i <= lim; i++) { const c = aLienzoEq(sh.pts[i]); i ? eqCtx.lineTo(c.x, c.y) : eqCtx.moveTo(c.x, c.y); }
+      eqCtx.strokeStyle = sh.stroke; eqCtx.lineWidth = Math.max(2.3, eqScale * 0.07);
+      eqCtx.lineCap = 'round'; eqCtx.lineJoin = 'round';
+      eqCtx.shadowBlur = 12; eqCtx.shadowColor = sh.stroke; eqCtx.stroke(); eqCtx.shadowBlur = 0;
+
+      const head = aLienzoEq(sh.pts[lim]);
+      eqCtx.beginPath(); eqCtx.arc(head.x, head.y, 4.5, 0, Math.PI * 2);
+      eqCtx.fillStyle = '#fde68a'; eqCtx.shadowBlur = 14; eqCtx.shadowColor = '#fde68a';
+      eqCtx.fill(); eqCtx.shadowBlur = 0;
+
+      eqPtIdx += 2;
+      if (eqPtIdx >= sh.pts.length) { eqPtIdx = 0; eqShapeIdx += 1; }
+      eqRaf = requestAnimationFrame(cuadroEcuaciones);
+    } else {
+      eqNombreEl.textContent = '¡Cinnamoroll completado!';
+      eqFormulaEl.textContent = '11 curvas paramétricas';
+      eqRaf = null;
+    }
+  }
+
+  function detenerEcuaciones() { if (eqRaf) { cancelAnimationFrame(eqRaf); eqRaf = null; } }
+  function iniciarEcuaciones() {
+    detenerEcuaciones();
+    medirEcuaciones();
+    eqShapeIdx = 0; eqPtIdx = 0;
+    eqRaf = requestAnimationFrame(cuadroEcuaciones);
+  }
+
+  $('#abrirEcuaciones').addEventListener('click', () => {
+    $('#escondido').hidden = true;
+    abrir($('#modalEcuaciones'));
+    iniciarEcuaciones();
+    $('#modalEcuaciones .eq-close').focus({ preventScroll: true });
+  });
+  $('#eqReplay').addEventListener('click', iniciarEcuaciones);
+  $('#eqEjes').addEventListener('click', e => {
+    eqEjesOn = !eqEjesOn;
+    e.currentTarget.setAttribute('aria-pressed', eqEjesOn);
+    if (!eqRaf) cuadroEcuaciones();
+  });
+  $('#eqRelleno').addEventListener('click', e => {
+    eqRellenoOn = !eqRellenoOn;
+    e.currentTarget.setAttribute('aria-pressed', eqRellenoOn);
+    if (!eqRaf) cuadroEcuaciones();
+  });
+  addEventListener('resize', () => {
+    if (!$('#modalEcuaciones').hidden) { medirEcuaciones(); if (!eqRaf) cuadroEcuaciones(); }
   });
 
   /* ───────── Secuencia del abrazo ───────── */
