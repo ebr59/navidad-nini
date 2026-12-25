@@ -1480,51 +1480,50 @@
   }
   const arco = (cx, cy, rad, a, b) => muestrea(t => [cx + rad * Math.cos(t), cy + rad * Math.sin(t)], a, b, 120);
   const DOSPI = Math.PI * 2;
+  const dobleTrazo = pts => [...pts, ...pts.slice().reverse()];
+  const orejaIzq = t => {
+    const u = Math.cos(t), v = Math.sin(t);
+    const x = -2.70 + 1.83 * u;
+    const yCentro = 0.62 + 0.06 * u - 0.10 * (1 - u * u);
+    const semialtura = 0.62 + 0.14 * (1 - u * u) * (0.5 - 0.5 * u) - 0.06 * u;
+    return [x, yCentro + semialtura * v];
+  };
+  const orejaDer = t => { const [x, y] = orejaIzq(t); return [-x, y]; };
+
   const partes = [
-    { n: 'Luna', e: 'x² + (y + 0.6)² = 3²,  con x² + (y − 1.35)² ≥ 4.1²', b: '#fde68a', f: '#fdf0b8',
-      p: [...arco(0, -.6, 3, Math.PI * 10 / 9, Math.PI * 17 / 9), ...arco(0, 1.347, 4.097, -.812, -Math.PI + .812)] },
-    { n: 'Cola (rolito)', e: '(x − 1.32)² + (y + 1.55)² = 0.56²', b: '#94c5e8', f: '#ffffff',
-      p: ellipsePts(1.32, -1.55, .56, .56) },
-    { n: 'Espiral de la colita', e: '(x, y) = (1.32, −1.55) + 0.048·t·(cos t, sen t)', b: '#7eb6df', f: 'rgba(255,255,255,0)',
-      p: muestrea(t => [1.32 + .048 * t * Math.cos(t), -1.55 + .048 * t * Math.sin(t)], 0, DOSPI * 1.5, 140) },
-    { n: 'Oreja izquierda', e: '(x, y) = (−2.2, 0.3) + R(22°)(1.45 cos t, 0.56 sen t)', b: '#94c5e8', f: '#f7fbff',
-      p: ellipsePts(-2.2, .3, 1.45, .56, 22) },
-    { n: 'Oreja derecha', e: '(x, y) = (2.2, 0.3) + R(−22°)(1.45 cos t, 0.56 sen t)', b: '#94c5e8', f: '#f7fbff',
-      p: ellipsePts(2.2, .3, 1.45, .56, -22) },
-    { n: 'Patita izquierda', e: '((x + 0.52) / 0.36)² + ((y + 2.15) / 0.22)² = 1', b: '#94c5e8', f: '#f7fbff',
-      p: ellipsePts(-.52, -2.15, .36, .22) },
-    { n: 'Patita derecha', e: '((x − 0.52) / 0.36)² + ((y + 2.15) / 0.22)² = 1', b: '#94c5e8', f: '#f7fbff',
-      p: ellipsePts(.52, -2.15, .36, .22) },
-    { n: 'Bracito izquierdo', e: '(x, y) = (−1.05, −1.05) + R(35°)(0.42 cos t, 0.26 sen t)', b: '#94c5e8', f: '#f7fbff',
-      p: ellipsePts(-1.05, -1.05, .42, .26, 35) },
-    { n: 'Bracito derecho', e: '(x, y) = (1.05, −1.05) + R(−35°)(0.42 cos t, 0.26 sen t)', b: '#94c5e8', f: '#f7fbff',
-      p: ellipsePts(1.05, -1.05, .42, .26, -35) },
-    { n: 'Cuerpo', e: '(x / 1.15)² + ((y + 1.25) / 0.95)² = 1', b: '#94c5e8', f: '#ffffff',
-      p: ellipsePts(0, -1.25, 1.15, .95) },
-    { n: 'Cabeza', e: '(x / 1.88)² + ((y − 0.78) / 1.28)² = 1', b: '#94c5e8', f: '#ffffff',
-      p: ellipsePts(0, .78, 1.88, 1.28) },
-    { n: 'Ojo izquierdo', e: '((x + 0.92) / 0.22)² + ((y − 0.62) / 0.30)² = 1', b: '#5fa8d3', f: '#74bce6',
-      p: ellipsePts(-.92, .62, .22, .30) },
-    { n: 'Ojo derecho', e: '((x − 0.92) / 0.22)² + ((y − 0.62) / 0.30)² = 1', b: '#5fa8d3', f: '#74bce6',
-      p: ellipsePts(.92, .62, .22, .30) },
-    { n: 'Brillo izquierdo', e: '(x + 0.85)² + (y − 0.74)² = 0.09²', b: '#ffffff', f: '#ffffff',
-      p: ellipsePts(-.85, .74, .09, .09, 0, 40) },
-    { n: 'Brillo derecho', e: '(x − 0.99)² + (y − 0.74)² = 0.09²', b: '#ffffff', f: '#ffffff',
-      p: ellipsePts(.99, .74, .09, .09, 0, 40) },
-    { n: 'Mejilla izquierda', e: '((x + 1.26) / 0.30)² + ((y − 0.25) / 0.16)² = 1', b: '#f7b2c4', f: '#ffd0de',
-      p: ellipsePts(-1.26, .25, .30, .16) },
-    { n: 'Mejilla derecha', e: '((x − 1.26) / 0.30)² + ((y − 0.25) / 0.16)² = 1', b: '#f7b2c4', f: '#ffd0de',
-      p: ellipsePts(1.26, .25, .30, .16) },
-    { n: 'Boca (lado izquierdo)', e: '(x + 0.18)² + (y − 0.44)² = 0.18²,  y ≤ 0.44', b: '#5fa8d3', f: 'rgba(255,255,255,0)',
-      p: arco(-.18, .44, .18, Math.PI, DOSPI) },
-    { n: 'Boca (lado derecho)', e: '(x − 0.18)² + (y − 0.44)² = 0.18²,  y ≤ 0.44', b: '#5fa8d3', f: 'rgba(255,255,255,0)',
-      p: arco(.18, .44, .18, Math.PI, DOSPI) },
-    { n: 'Corazón', e: 'x = 0.48 sen³t,  y = −1.2 + (13 cos t − 5 cos 2t − 2 cos 3t − cos 4t) / 34', b: '#f28bb3', f: '#ffb8d2',
-      p: muestrea(t => [.48 * Math.sin(t) ** 3, -1.2 + (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 34], 0, DOSPI) },
-    { n: 'Estrellita celeste', e: 'r(t) = 0.26 + 0.13·cos(5t)', b: '#9fdcff', f: '#d8f2ff',
-      p: muestrea(t => { const q = .26 + .13 * Math.cos(5 * t), a = t + Math.PI / 2; return [-2.95 + q * Math.cos(a), 2.45 + q * Math.sin(a)]; }, 0, DOSPI, 200) },
-    { n: 'Estrellita dorada', e: 'r(t) = 0.28 + 0.14·cos(5t)', b: '#fde68a', f: '#fde68a',
-      p: muestrea(t => { const q = .28 + .14 * Math.cos(5 * t), a = t + Math.PI / 2; return [2.95 + q * Math.cos(a), 2.55 + q * Math.sin(a)]; }, 0, DOSPI, 200) }
+    { n: 'Cola (rolito)', e: '(x − 1.18)² + (y + 1.42)² = 0.57²', b: '#222222', f: '#ffffff',
+      p: ellipsePts(1.18, -1.42, .56, .58) },
+    { n: 'Espiral de la colita', e: '(x, y) = (1.22, −1.48) + 0.032·t·(cos t, sen t)', b: '#222222', f: 'rgba(255,255,255,0)',
+      p: dobleTrazo(muestrea(t => [1.22 + .032 * t * Math.cos(t), -1.48 + .032 * t * Math.sin(t)], 0, DOSPI * 1.45, 110)) },
+    { n: 'Oreja izquierda', e: 'x(t) = −2.70 + 1.83 cos t,  y(t) = yCentro + semialtura·sen t', b: '#222222', f: '#ffffff',
+      p: muestrea(orejaIzq, 0, DOSPI, 120) },
+    { n: 'Oreja derecha', e: '(−x(t), y(t)) simétrica', b: '#222222', f: '#ffffff',
+      p: muestrea(orejaDer, 0, DOSPI, 120) },
+    { n: 'Patita izquierda', e: '(x, y) = (−0.56, −2.02) + R(22°)(0.26 cos t, 0.32 sen t)', b: '#222222', f: '#ffffff',
+      p: ellipsePts(-.56, -2.02, .26, .32, 22) },
+    { n: 'Patita derecha', e: '(x, y) = (0.56, −2.02) + R(−22°)(0.26 cos t, 0.32 sen t)', b: '#222222', f: '#ffffff',
+      p: ellipsePts(.56, -2.02, .26, .32, -22) },
+    { n: 'Bracito izquierdo', e: '(x, y) = (−0.92, −0.95) + R(36°)(0.38 cos t, 0.22 sen t)', b: '#222222', f: '#ffffff',
+      p: ellipsePts(-.92, -.95, .38, .22, 36) },
+    { n: 'Bracito derecho', e: '(x, y) = (0.92, −0.95) + R(−36°)(0.38 cos t, 0.22 sen t)', b: '#222222', f: '#ffffff',
+      p: ellipsePts(.92, -.95, .38, .22, -36) },
+    { n: 'Cuerpo', e: '(x / 0.98)² + ((y + 1.32) / 0.88)² = 1', b: '#222222', f: '#ffffff',
+      p: ellipsePts(0, -1.32, .98, .88) },
+    { n: 'Cabeza', e: '(x / 1.56)² + ((y − 0.38) / 1.08)² = 1', b: '#222222', f: '#ffffff',
+      p: ellipsePts(0, .38, 1.56, 1.08) },
+    { n: 'Ojo izquierdo', e: '((x + 0.84) / 0.16)² + ((y − 0.42) / 0.25)² = 1', b: '#00a6f4', f: '#00a6f4',
+      p: ellipsePts(-.84, .42, .16, .25) },
+    { n: 'Ojo derecho', e: '((x − 0.84) / 0.16)² + ((y − 0.42) / 0.25)² = 1', b: '#00a6f4', f: '#00a6f4',
+      p: ellipsePts(.84, .42, .16, .25) },
+    { n: 'Mejilla izquierda', e: '((x + 1.12) / 0.30)² + ((y − 0.02) / 0.16)² = 1', b: '#ffb3c6', f: '#ffb3c6',
+      p: ellipsePts(-1.12, .02, .30, .16) },
+    { n: 'Mejilla derecha', e: '((x − 1.12) / 0.30)² + ((y − 0.02) / 0.16)² = 1', b: '#ffb3c6', f: '#ffb3c6',
+      p: ellipsePts(1.12, .02, .30, .16) },
+    { n: 'Boca (w)', e: 'Dos arcos en y = 0.25, r = 0.18', b: '#222222', f: 'rgba(255,255,255,0)',
+      p: dobleTrazo([
+        ...arco(-.18, .25, .18, Math.PI * 0.92, DOSPI * 0.98),
+        ...arco(.18, .25, .18, Math.PI * 1.02, DOSPI * 1.08)
+      ]) }
   ];
   // Duración según el largo de cada curva
   for (const q of partes) {
