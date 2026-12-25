@@ -1,860 +1,1465 @@
-<script>
-(() => {
-  'use strict';
-
-  /* ═════════ PERSONALIZA AQUÍ ═════════
-     NOMBRE: su nombre o apodo; aparece solo en la tarjeta final. Vacío = no se muestra.
-     GUIÑO:  una frase muy suya; sale la segunda vez que agita el globo. Vacío = no se muestra. */
-  const NOMBRE = 'Nini';
-  const GUIÑO  = '';
-
-  const $  = (s, r = document) => r.querySelector(s);
-  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const azar = (a, b) => a + Math.random() * (b - a);
-  const elige = lista => lista[Math.floor(Math.random() * lista.length)];
-  const pocoMovimiento = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
-
-  /* ───────── Avisos ───────── */
-  function aviso(texto) {
-    const caja = $('#avisos');
-    while (caja.children.length > 1) caja.firstChild.remove();
-    const el = document.createElement('div');
-    el.className = 'aviso';
-    el.textContent = texto;
-    caja.append(el);
-    setTimeout(() => el.classList.add('fuera'), 2600);
-    setTimeout(() => el.remove(), 3100);
-  }
-
-  /* ───────── Atmósferas ───────── */
-  const temas = {
-    noche:  { barra: '#1b2958', copo: '255,255,255', estrellas: 1 },
-    alba:   { barra: '#d5e9ff', copo: '132,164,226', estrellas: .3 },
-    aurora: { barra: '#101b44', copo: '235,255,250', estrellas: 1 }
-  };
-  let tema = temas.noche;
-
-  function ponerTema(nombre) {
-    if (!temas[nombre]) return;
-    tema = temas[nombre];
-    document.documentElement.dataset.theme = nombre;
-    $('meta[name="theme-color"]').content = tema.barra;
-    $$('[data-tema]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tema === nombre));
-    try { localStorage.setItem('atmosfera', nombre); } catch (e) { /* sin almacenamiento */ }
-    if (pocoMovimiento) pintarCielo(0);
-  }
-  $$('[data-tema]').forEach(b => b.addEventListener('click', () => ponerTema(b.dataset.tema)));
-
-  /* ───────── Cielo: nieve y estrellas ───────── */
-  const lienzo = $('#nieve'), cx = lienzo.getContext('2d');
-  let W = 0, H = 0, copos = [], estrellas = [], tormenta = 0;
-
-  function medirCielo() {
-    const w = lienzo.clientWidth, h = lienzo.clientHeight;
-    if (w === W && h === H) return;
-    W = w; H = h;
-    const d = Math.min(dpr(), 1.5);
-    lienzo.width = W * d; lienzo.height = H * d;
-    cx.setTransform(d, 0, 0, d, 0, 0);
-    const n = Math.min(110, Math.round(W * H / 9000));
-    copos = Array.from({ length: n }, () => ({
-      x: azar(0, W), y: azar(0, H), r: azar(1, 3.4), v: azar(14, 40), f: azar(0, 6.28), a: azar(.35, .9)
-    }));
-    estrellas = Array.from({ length: Math.round(n * .7) }, () => ({
-      x: azar(0, W), y: azar(0, H * .72), r: azar(.6, 1.7), f: azar(0, 6.28), v: azar(.6, 1.8), cruz: Math.random() < .16
-    }));
-    if (pocoMovimiento) pintarCielo(0);
-  }
-
-  function pintarCielo(t, dt = 0) {
-    cx.clearRect(0, 0, W, H);
-    for (const e of estrellas) {
-      const brillo = (.35 + .65 * Math.abs(Math.sin(t * e.v * .7 + e.f))) * tema.estrellas;
-      cx.fillStyle = `rgba(255,244,205,${brillo})`;
-      if (e.cruz) { estrella(cx, e.x, e.y, e.r * 4, 4, .22); cx.fill(); }
-      else { cx.beginPath(); cx.arc(e.x, e.y, e.r, 0, 6.283); cx.fill(); }
+<!doctype html>
+<html lang="es" data-theme="noche">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1b2958" />
+  <title>Un cielo para ti ✨</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg1: #0e1635;
+      --bg2: #1b2958;
+      --bg3: #2c3e7e;
+      --texto: #eef4ff;
+      --suave: rgba(238, 244, 255, 0.78);
+      --tarjeta: rgba(255, 255, 255, 0.1);
+      --borde: rgba(255, 255, 255, 0.22);
+      --acento: #9fd8ff;
+      --acento-txt: #0f1b3d;
+      --sombra: 0 18px 48px rgba(4, 9, 28, 0.45);
+      --modal-bg: rgba(16, 26, 62, 0.94);
     }
-    // Al agitar el globo, la nieve de toda la página se acelera y luego se calma.
-    tormenta *= Math.exp(-dt * .9);
-    for (const c of copos) {
-      c.y += c.v * (1 + tormenta * 7) * dt;
-      c.x += (Math.sin(t * .6 + c.f) * 10 + sentido * tormenta * c.r * 55) * dt;
-      if (c.x > W + 5) c.x = -5; else if (c.x < -5) c.x = W + 5;
-      if (c.y > H + 5) { c.y = -5; c.x = azar(0, W); }
-      cx.fillStyle = `rgba(${tema.copo},${c.a})`;
-      cx.beginPath(); cx.arc(c.x, c.y, c.r, 0, 6.283); cx.fill();
+    html[data-theme="alba"] {
+      --bg1: #d5e9ff;
+      --bg2: #e9f2ff;
+      --bg3: #fce6f0;
+      --texto: #1e2d52;
+      --suave: rgba(30, 45, 82, 0.76);
+      --tarjeta: rgba(255, 255, 255, 0.68);
+      --borde: rgba(84, 128, 200, 0.28);
+      --acento: #4ea8de;
+      --acento-txt: #ffffff;
+      --sombra: 0 16px 38px rgba(56, 92, 158, 0.18);
+      --modal-bg: rgba(244, 249, 255, 0.96);
     }
-  }
-
-  function estrella(c, x, y, r, puntas, hondura, giro = 0) {
-    c.beginPath();
-    for (let i = 0; i < puntas * 2; i++) {
-      const q = i % 2 ? r * hondura : r, a = giro - Math.PI / 2 + i * Math.PI / puntas;
-      c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+    html[data-theme="aurora"] {
+      --bg1: #09122e;
+      --bg2: #102a49;
+      --bg3: #1b4b5a;
+      --texto: #ecfff9;
+      --suave: rgba(236, 255, 249, 0.78);
+      --tarjeta: rgba(190, 255, 240, 0.1);
+      --borde: rgba(155, 255, 232, 0.26);
+      --acento: #7ef5d8;
+      --acento-txt: #09242b;
+      --sombra: 0 18px 48px rgba(2, 12, 22, 0.5);
+      --modal-bg: rgba(10, 28, 48, 0.95);
     }
-    c.closePath();
-  }
 
-  /* ───────── Destellos al tocar ───────── */
-  const capa = $('#destellos'), dx = capa.getContext('2d');
-  const colores = ['#ffe7a3', '#ffffff', '#bfe0ff', '#e0d2ff', '#ffd3e2'];
-  let chispas = [], lluviaHasta = 0;
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'Quicksand', system-ui, -apple-system, sans-serif;
+      color: var(--texto);
+      background: linear-gradient(165deg, var(--bg1), var(--bg2) 52%, var(--bg3)) fixed;
+      overflow-x: hidden;
+      transition: background 0.6s ease, color 0.4s ease;
+    }
 
-  function medirDestellos() {
-    const d = dpr();
-    capa.width = innerWidth * d; capa.height = innerHeight * d;
-    dx.setTransform(d, 0, 0, d, 0, 0);
-  }
+    /* Capas fijas de fondo y efectos */
+    #nieve, #destellos, #globos {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #nieve { z-index: 0; }
+    #globos { z-index: 25; overflow: hidden; transition: opacity 0.35s ease; }
+    #globos.quieto { opacity: 0.25; }
+    #destellos { z-index: 60; }
 
-  function chispa(x, y, extra) {
-    if (chispas.length > 160) return;
-    chispas.push(Object.assign({
-      x, y, vx: azar(-130, 130), vy: azar(-190, 20), g: 170, r: azar(5, 12), giro: azar(0, 6), vg: azar(-3, 3),
-      vida: 0, dura: azar(.8, 1.4), color: elige(colores), tipo: elige(['estrella', 'estrella', 'copo', 'nube'])
-    }, extra));
-  }
-  function estallido(x, y, n = 12) { for (let i = 0; i < (pocoMovimiento ? 4 : n); i++) chispa(x, y); }
+    #pagina {
+      position: relative;
+      z-index: 5;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 20px 18px 72px;
+    }
 
-  function dibujarChispa(p) {
-    dx.globalAlpha = Math.max(0, Math.min(1, p.vida * 8, (p.dura - p.vida) * 2.5));
-    dx.fillStyle = dx.strokeStyle = p.color;
-    if (p.tipo === 'estrella') { estrella(dx, p.x, p.y, p.r, 5, .5, p.giro); dx.fill(); }
-    else if (p.tipo === 'copo') {
-      dx.lineWidth = 2; dx.lineCap = 'round'; dx.beginPath();
-      for (let i = 0; i < 3; i++) {
-        const a = p.giro + i * Math.PI / 3, c = Math.cos(a) * p.r, s = Math.sin(a) * p.r;
-        dx.moveTo(p.x - c, p.y - s); dx.lineTo(p.x + c, p.y + s);
+    /* Barra superior */
+    .barra {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 26px;
+    }
+    .temas { display: flex; gap: 6px; flex-wrap: wrap; }
+    .controles-barra { display: flex; gap: 8px; align-items: center; }
+
+    button, .boton {
+      font: inherit;
+      font-weight: 700;
+      color: var(--texto);
+      background: var(--tarjeta);
+      border: 1px solid var(--borde);
+      border-radius: 999px;
+      padding: 9px 16px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: transform 0.2s ease, background 0.25s ease, border-color 0.25s ease;
+    }
+    button:hover:not(:disabled) { border-color: var(--acento); }
+    button:disabled { opacity: 0.52; cursor: not-allowed; }
+    button[aria-pressed="true"] {
+      background: var(--acento);
+      color: var(--acento-txt);
+      border-color: transparent;
+    }
+    .primario {
+      background: var(--acento);
+      color: var(--acento-txt);
+      border-color: transparent;
+      box-shadow: 0 8px 24px rgba(159, 216, 255, 0.28);
+    }
+    .fantasma {
+      background: transparent;
+      border-color: var(--borde);
+      font-size: 0.9rem;
+      padding: 7px 14px;
+    }
+
+    /* Escenas */
+    .escena {
+      background: var(--tarjeta);
+      border: 1px solid var(--borde);
+      border-radius: 28px;
+      padding: 28px 22px;
+      margin-bottom: 24px;
+      text-align: center;
+      box-shadow: var(--sombra);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .entra {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .entra.visible {
+      opacity: 1;
+      transform: none;
+    }
+    h1 { font-size: clamp(1.8rem, 5vw, 2.5rem); margin: 0 0 10px; }
+    h2 { font-size: clamp(1.3rem, 3.8vw, 1.7rem); margin: 0 0 10px; }
+    p { line-height: 1.6; color: var(--suave); margin: 0 auto 14px; max-width: 54ch; }
+
+    /* Globo de nieve */
+    .bola-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      margin: 18px 0 8px;
+    }
+    #bola {
+      position: relative;
+      width: min(260px, 72vw);
+      aspect-ratio: 1;
+      padding: 0;
+      border-radius: 50%;
+      overflow: hidden;
+      background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.35), rgba(118, 165, 232, 0.18) 58%, rgba(22, 42, 92, 0.38));
+      border: 3px solid rgba(255, 255, 255, 0.6);
+      box-shadow: inset 0 0 36px rgba(255, 255, 255, 0.32), 0 18px 40px rgba(0, 0, 0, 0.3);
+    }
+    #nieveBola { display: block; width: 100%; height: 100%; }
+    .base-bola {
+      width: 156px;
+      height: 22px;
+      margin-top: -18px;
+      border-radius: 8px 8px 18px 18px;
+      background: linear-gradient(180deg, #b8cff0, #6f8ec2);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
+    }
+    #fraseBola { min-height: 1.6em; font-weight: 600; color: var(--texto); margin-top: 6px; }
+
+    /* Deseos */
+    .estrellas-progreso { display: flex; justify-content: center; gap: 10px; margin: 12px 0 6px; }
+    .estrella {
+      font-size: 1.6rem;
+      opacity: 0.28;
+      transform: scale(0.9);
+      transition: opacity 0.35s ease, transform 0.35s ease, text-shadow 0.35s ease;
+    }
+    .estrella.llena {
+      opacity: 1;
+      transform: scale(1.12);
+      text-shadow: 0 0 14px rgba(255, 231, 163, 0.9);
+    }
+    #formDeseo {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin: 14px 0 12px;
+    }
+    #deseo {
+      flex: 1 1 230px;
+      max-width: 360px;
+      padding: 11px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--borde);
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--texto);
+      font: inherit;
+      outline: none;
+    }
+    #deseo::placeholder { color: var(--suave); opacity: 0.8; }
+    #deseo:focus { border-color: var(--acento); }
+    #rapidos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 16px; }
+    #rapidos button { font-size: 0.88rem; padding: 7px 13px; }
+    #abrirSorpresa.lista-ya {
+      animation: pulso 1.4s ease-in-out infinite;
+    }
+    @keyframes pulso {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(159, 216, 255, 0.65); }
+      50% { box-shadow: 0 0 0 12px rgba(159, 216, 255, 0); }
+    }
+    #guardados {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--borde);
+      text-align: left;
+      max-width: 460px;
+      margin-inline: auto;
+    }
+    #guardados ul { margin: 8px 0 12px; padding-left: 20px; color: var(--suave); }
+    #guardados li { margin: 4px 0; }
+
+    /* Globos flotantes */
+    .globo {
+      position: fixed;
+      top: 0; left: 0;
+      width: 112px;
+      pointer-events: none;
+      will-change: transform;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .globo .vaiven { position: relative; display: flex; flex-direction: column; align-items: center; }
+    .globo .forma {
+      position: relative;
+      width: 100px; height: 108px;
+      border-radius: 50% 50% 46% 46% / 48% 48% 52% 52%;
+      background: var(--tinte);
+      border: 2px solid rgba(255, 255, 255, 0.72);
+      overflow: hidden;
+      pointer-events: auto;
+      touch-action: none;
+      cursor: grab;
+      box-shadow: inset -8px -12px 22px rgba(0, 0, 0, 0.12), 0 12px 28px rgba(0, 0, 0, 0.25);
+    }
+    .globo.agarrado .forma { cursor: grabbing; }
+    .globo .forma img {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; opacity: 0.42; mix-blend-mode: multiply; pointer-events: none;
+    }
+    .globo .adorno { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .globo .brillos { position: absolute; top: -6px; left: -9px; width: 118px; height: 118px; fill: #fff8d6; pointer-events: none; }
+    .globo .mono { width: 64px; margin-top: -10px; pointer-events: none; }
+    .globo .texto {
+      margin-top: 2px;
+      max-width: 140px;
+      padding: 4px 10px;
+      border-radius: 12px;
+      background: rgba(15, 25, 58, 0.78);
+      color: #fff;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-align: center;
+      word-break: break-word;
+    }
+
+    /* Tarjetas giratorias */
+    #carril {
+      display: flex;
+      gap: 16px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding: 12px 6px 18px;
+      scrollbar-width: none;
+    }
+    #carril::-webkit-scrollbar { display: none; }
+    .carta {
+      flex: 0 0 min(240px, 76vw);
+      height: 170px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      scroll-snap-align: center;
+      perspective: 900px;
+      backdrop-filter: none;
+    }
+    .cara-wrap {
+      position: relative;
+      width: 100%; height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .carta[aria-pressed="true"] .cara-wrap { transform: rotateY(180deg); }
+    .cara {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 18px;
+      border-radius: 22px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border: 1px solid var(--borde);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(159, 216, 255, 0.1));
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18);
+    }
+    .reverso {
+      transform: rotateY(180deg);
+      background: linear-gradient(145deg, rgba(159, 216, 255, 0.28), rgba(224, 210, 255, 0.24));
+    }
+    .cara strong { font-size: 1.05rem; margin-bottom: 6px; }
+    .cara span { font-size: 0.92rem; color: var(--suave); }
+    .carta.volteando .cara { border-color: #fde68a; }
+    #puntos { display: flex; justify-content: center; gap: 8px; margin-top: 4px; }
+    #puntos button {
+      width: 10px; height: 10px; padding: 0; border-radius: 50%;
+      background: var(--borde); border: 0;
+    }
+    #puntos button[aria-current="true"] { background: var(--acento); transform: scale(1.3); }
+
+    /* Botón estrella secreta */
+    .pie { text-align: center; margin-top: 24px; }
+    #secreta { font-size: 1.3rem; padding: 10px 18px; }
+
+    /* Reproductor de música */
+    #miniPlayer {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 40;
+      width: min(300px, calc(100vw - 32px));
+      background: var(--modal-bg);
+      border: 1px solid var(--borde);
+      border-radius: 20px;
+      padding: 12px;
+      box-shadow: var(--sombra);
+      backdrop-filter: blur(14px);
+    }
+    #ytFrame { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; }
+    .yt-controles { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+    #ytTitulo { font-size: 0.85rem; font-weight: 700; text-align: center; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .yt-controles button { padding: 5px 12px; font-size: 0.9rem; }
+
+    /* Avisos */
+    #avisos {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      z-index: 70;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .aviso {
+      background: rgba(15, 25, 58, 0.9);
+      color: #fff;
+      border: 1px solid rgba(159, 216, 255, 0.45);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+    .aviso.fuera { opacity: 0; transform: translateY(8px); }
+
+    /* Ventanas / Modales */
+    .ventana {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: rgba(5, 10, 26, 0.72);
+      backdrop-filter: blur(8px);
+      overflow-y: auto;
+    }
+    .ventana[hidden], [hidden] { display: none !important; }
+    .hoja {
+      width: min(620px, 100%);
+      background: var(--modal-bg);
+      border: 1px solid var(--borde);
+      border-radius: 28px;
+      padding: 26px 22px;
+      text-align: center;
+      box-shadow: var(--sombra);
+    }
+    .acciones-modal { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
+
+    /* Pizarra de ecuaciones (Cinnamoroll) */
+    .pizarra {
+      margin: 14px auto;
+      padding: 10px;
+      border-radius: 20px;
+      background: #0b1633;
+      border: 1px solid rgba(159, 216, 255, 0.32);
+    }
+    .pizarra canvas { display: block; width: 100%; aspect-ratio: 12.2 / 6.2; }
+    .info-parte {
+      margin: 10px 0 6px;
+      min-height: 2.6em;
+      font-size: 0.92rem;
+    }
+    #parteNombre { font-weight: 700; color: var(--texto); display: block; }
+    #parteEcuacion {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--acento);
+      font-size: 0.85rem;
+    }
+
+    /* Secuencia del abrazo */
+    .escena-abrazo {
+      position: relative;
+      height: 180px;
+      display: grid;
+      place-items: center;
+      margin: 10px 0;
+    }
+    .toma {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 4rem;
+      opacity: 0;
+      transform: scale(0.92);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .toma.activa { opacity: 1; transform: scale(1); }
+    #textoGracias:focus { outline: none; }
+  </style>
+</head>
+<body>
+  <canvas id="nieve" aria-hidden="true"></canvas>
+  <div id="globos" aria-hidden="true"></div>
+  <canvas id="destellos" aria-hidden="true"></canvas>
+
+  <main id="pagina">
+    <header class="barra">
+      <div class="temas" role="group" aria-label="Atmósfera">
+        <button type="button" data-tema="noche" aria-pressed="true">🌙 Noche</button>
+        <button type="button" data-tema="alba" aria-pressed="false">☁️ Alba</button>
+        <button type="button" data-tema="aurora" aria-pressed="false">✨ Aurora</button>
+      </div>
+      <div class="controles-barra">
+        <button type="button" id="musica" aria-expanded="false" aria-pressed="false">🎵 Música</button>
+      </div>
+    </header>
+
+    <section class="escena entra">
+      <h1>Un rincón suavecito para ti 🤍</h1>
+      <p>Agita el globo de nieve, deja un deseo en el cielo y descubre lo que guardé aquí.</p>
+      <div class="bola-wrap">
+        <button type="button" id="bola" aria-label="Agitar globo de nieve">
+          <canvas id="nieveBola"></canvas>
+        </button>
+        <div class="base-bola" aria-hidden="true"></div>
+        <button type="button" id="agitar" class="primario">Agitar globo</button>
+      </div>
+      <p id="fraseBola" aria-live="polite">Toca el globo para que empiece a nevar.</p>
+    </section>
+
+    <section class="escena entra">
+      <h2>Suelta un deseo al cielo</h2>
+      <p>Escribe lo que te provoque hoy o elige una idea. Cuando juntes 3 deseos, se abrirá una sorpresa.</p>
+      <div class="estrellas-progreso" aria-hidden="true">
+        <span class="estrella">★</span>
+        <span class="estrella">★</span>
+        <span class="estrella">★</span>
+      </div>
+      <p id="cuenta" aria-live="polite">0 de 3 deseos</p>
+
+      <form id="formDeseo">
+        <input type="text" id="deseo" maxlength="60" placeholder="Escribe un deseo bonito..." autocomplete="off" />
+        <button type="submit" class="primario">Soltar globo</button>
+      </form>
+
+      <div id="rapidos">
+        <button type="button">Un buen café</button>
+        <button type="button">Dormir rico</button>
+        <button type="button">Una risa larga</button>
+        <button type="button">Paz mental</button>
+      </div>
+
+      <button type="button" id="abrirSorpresa" class="primario" disabled>Sorpresa cerrada</button>
+
+      <div id="guardados" hidden>
+        <strong>Tus deseos guardados</strong>
+        <ul></ul>
+        <button type="button" id="borrarDeseos" class="fantasma">Limpiar deseos</button>
+      </div>
+    </section>
+
+    <section class="escena entra">
+      <h2>Tres tarjetitas para ti</h2>
+      <p>Toca cualquiera para voltearla.</p>
+      <div id="carril">
+        <button type="button" class="carta" aria-pressed="false">
+          <span class="cara-wrap">
+            <span class="cara"><strong>Nota 1</strong><span>Toca para leer</span></span>
+            <span class="cara reverso"><strong>Respira hondo</strong><span>No tienes que resolverlo todo hoy.</span></span>
+          </span>
+        </button>
+        <button type="button" class="carta" aria-pressed="false">
+          <span class="cara-wrap">
+            <span class="cara"><strong>Nota 2</strong><span>Toca para leer</span></span>
+            <span class="cara reverso"><strong>Qué bonita vibra</strong><span>Ojalá hoy se te devuelva lo lindo que das.</span></span>
+          </span>
+        </button>
+        <button type="button" class="carta" aria-pressed="false">
+          <span class="cara-wrap">
+            <span class="cara"><strong>Nota 3</strong><span>Toca para leer</span></span>
+            <span class="cara reverso"><strong>Siempre un cafecito</strong><span>Y una pausa dulce cuando el día pese.</span></span>
+          </span>
+        </button>
+      </div>
+      <div id="puntos" role="tablist" aria-label="Cambiar tarjeta">
+        <button type="button" aria-label="Ir a nota 1" aria-current="true"></button>
+        <button type="button" aria-label="Ir a nota 2"></button>
+        <button type="button" aria-label="Ir a nota 3"></button>
+      </div>
+    </section>
+
+    <footer class="pie entra">
+      <button type="button" id="secreta" aria-label="Abrir detalle secreto">⭐</button>
+    </footer>
+  </main>
+
+  <!-- Mini reproductor -->
+  <aside id="miniPlayer" hidden aria-label="Cajita musical">
+    <div id="ytFrame"></div>
+    <div class="yt-controles">
+      <button type="button" id="ytPrev" aria-label="Canción anterior">‹</button>
+      <span id="ytTitulo"></span>
+      <button type="button" id="ytNext" aria-label="Siguiente canción">›</button>
+    </div>
+  </aside>
+
+  <div id="avisos" aria-live="polite"></div>
+
+  <!-- Modal sorpresa -->
+  <div id="sorpresa" class="ventana" role="dialog" aria-modal="true" hidden>
+    <div class="hoja">
+      <h2>¡Se abrió tu sorpresa! ✨</h2>
+      <p>Tus deseos ya están volando alto. Y por si te hacía falta hoy, aquí tienes un abrazo guardado.</p>
+      <div class="acciones-modal">
+        <button type="button" id="darAbrazo" class="primario">Recibir abrazo</button>
+        <button type="button" data-cerrar>Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal escondido -->
+  <div id="escondido" class="ventana" role="dialog" aria-modal="true" hidden>
+    <div class="hoja">
+      <h2>Encontraste la estrella escondida ⭐</h2>
+      <p>Hay un dibujito secreto hecho solo con ecuaciones matemáticas.</p>
+      <div class="acciones-modal">
+        <button type="button" id="verDibujo" class="primario">Ver un dibujo secreto</button>
+        <button type="button" data-cerrar>Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dibujo trazado con ecuaciones -->
+  <div id="dibujo" class="ventana" role="dialog" aria-modal="true" aria-labelledby="tituloDibujo" hidden>
+    <div class="hoja">
+      <h2 id="tituloDibujo">Cinnamoroll en ecuaciones f(t)</h2>
+      <div class="pizarra">
+        <canvas id="plano" role="img" aria-label="Cinnamoroll dibujado curva por curva con ecuaciones paramétricas"></canvas>
+      </div>
+      <div class="info-parte" aria-live="polite">
+        <span id="parteNombre"></span>
+        <span id="parteEcuacion"></span>
+      </div>
+      <div class="acciones-modal">
+        <button type="button" id="redibujar" class="primario">Redibujar</button>
+        <button type="button" id="verEjes" aria-pressed="true">Ejes</button>
+        <button type="button" id="verRelleno" aria-pressed="true">Relleno</button>
+        <button type="button" data-cerrar>Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Secuencia del abrazo -->
+  <div id="secuencia" class="ventana" role="dialog" aria-modal="true" hidden>
+    <div class="hoja">
+      <div id="tomas">
+        <div class="escena-abrazo" aria-hidden="true">
+          <div id="toma1" class="toma">☁️ ✨</div>
+          <div id="toma2" class="toma">🤍 🫂</div>
+        </div>
+        <p id="textoToma" aria-live="polite"></p>
+        <div class="acciones-modal">
+          <button type="button" id="siguienteToma" class="primario">Siguiente</button>
+          <button type="button" data-cerrar>Cerrar</button>
+        </div>
+      </div>
+      <div id="gracias" hidden>
+        <h2 id="textoGracias" tabindex="-1">Hice esto pensando en sacarte una sonrisa hoy. Gracias por estar aquí 🤍</h2>
+        <div class="acciones-modal">
+          <button type="button" id="otraVez" class="primario">Ver otra vez</button>
+          <button type="button" data-cerrar>Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* ═════════ PERSONALIZA AQUÍ ═════════
+       NOMBRE: su nombre o apodo; aparece solo en la tarjeta final. Vacío = no se muestra.
+       GUIÑO:  una frase muy suya; sale la segunda vez que agita el globo. Vacío = no se muestra. */
+    const NOMBRE = 'Nini';
+    const GUIÑO  = '';
+
+    const $  = (s, r = document) => r.querySelector(s);
+    const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+    const azar = (a, b) => a + Math.random() * (b - a);
+    const elige = lista => lista[Math.floor(Math.random() * lista.length)];
+    const pocoMovimiento = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
+    const imgFail = img => img.remove();
+
+    /* ───────── Avisos ───────── */
+    function aviso(texto) {
+      const caja = $('#avisos');
+      while (caja.children.length > 1) caja.firstChild.remove();
+      const el = document.createElement('div');
+      el.className = 'aviso';
+      el.textContent = texto;
+      caja.append(el);
+      setTimeout(() => el.classList.add('fuera'), 2600);
+      setTimeout(() => el.remove(), 3100);
+    }
+
+    /* ───────── Atmósferas ───────── */
+    const temas = {
+      noche:  { barra: '#1b2958', copo: '255,255,255', estrellas: 1 },
+      alba:   { barra: '#d5e9ff', copo: '132,164,226', estrellas: .3 },
+      aurora: { barra: '#101b44', copo: '235,255,250', estrellas: 1 }
+    };
+    let tema = temas.noche;
+
+    function ponerTema(nombre) {
+      if (!temas[nombre]) return;
+      tema = temas[nombre];
+      document.documentElement.dataset.theme = nombre;
+      $('meta[name="theme-color"]').content = tema.barra;
+      $$('[data-tema]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tema === nombre));
+      try { localStorage.setItem('atmosfera', nombre); } catch (e) { /* sin almacenamiento */ }
+      if (pocoMovimiento) pintarCielo(0);
+    }
+    $$('[data-tema]').forEach(b => b.addEventListener('click', () => ponerTema(b.dataset.tema)));
+
+    /* ───────── Cielo: nieve y estrellas ───────── */
+    const lienzo = $('#nieve'), cx = lienzo.getContext('2d');
+    let W = 0, H = 0, copos = [], estrellas = [], tormenta = 0;
+
+    function medirCielo() {
+      const w = lienzo.clientWidth, h = lienzo.clientHeight;
+      if (w === W && h === H) return;
+      W = w; H = h;
+      const d = Math.min(dpr(), 1.5);
+      lienzo.width = W * d; lienzo.height = H * d;
+      cx.setTransform(d, 0, 0, d, 0, 0);
+      const n = Math.min(110, Math.round(W * H / 9000));
+      copos = Array.from({ length: n }, () => ({
+        x: azar(0, W), y: azar(0, H), r: azar(1, 3.4), v: azar(14, 40), f: azar(0, 6.28), a: azar(.35, .9)
+      }));
+      estrellas = Array.from({ length: Math.round(n * .7) }, () => ({
+        x: azar(0, W), y: azar(0, H * .72), r: azar(.6, 1.7), f: azar(0, 6.28), v: azar(.6, 1.8), cruz: Math.random() < .16
+      }));
+      if (pocoMovimiento) pintarCielo(0);
+    }
+
+    function pintarCielo(t, dt = 0) {
+      cx.clearRect(0, 0, W, H);
+      for (const e of estrellas) {
+        const brillo = (.35 + .65 * Math.abs(Math.sin(t * e.v * .7 + e.f))) * tema.estrellas;
+        cx.fillStyle = `rgba(255,244,205,${brillo})`;
+        if (e.cruz) { estrella(cx, e.x, e.y, e.r * 4, 4, .22); cx.fill(); }
+        else { cx.beginPath(); cx.arc(e.x, e.y, e.r, 0, 6.283); cx.fill(); }
       }
-      dx.stroke();
-    } else {
-      dx.beginPath();
-      for (const [ox, oy, q] of [[-.8, .15, .55], [0, -.2, .8], [.85, .15, .5]]) {
-        dx.moveTo(p.x + ox * p.r + q * p.r, p.y + oy * p.r);
-        dx.arc(p.x + ox * p.r, p.y + oy * p.r, q * p.r, 0, 6.283);
+      tormenta *= Math.exp(-dt * .9);
+      for (const c of copos) {
+        c.y += c.v * (1 + tormenta * 7) * dt;
+        c.x += (Math.sin(t * .6 + c.f) * 10 + sentido * tormenta * c.r * 55) * dt;
+        if (c.x > W + 5) c.x = -5; else if (c.x < -5) c.x = W + 5;
+        if (c.y > H + 5) { c.y = -5; c.x = azar(0, W); }
+        cx.fillStyle = `rgba(${tema.copo},${c.a})`;
+        cx.beginPath(); cx.arc(c.x, c.y, c.r, 0, 6.283); cx.fill();
       }
-      dx.fill();
     }
-  }
 
-  let capaSucia = false;
-  function pasoDestellos(ahora, dt) {
-    if (ahora < lluviaHasta && Math.random() < dt * 22) {
-      chispa(azar(0, innerWidth), -15, { vx: azar(-18, 18), vy: azar(90, 170), g: 10, dura: azar(4, 6), r: azar(5, 11) });
+    function estrella(c, x, y, r, puntas, hondura, giro = 0) {
+      c.beginPath();
+      for (let i = 0; i < puntas * 2; i++) {
+        const q = i % 2 ? r * hondura : r, a = giro - Math.PI / 2 + i * Math.PI / puntas;
+        c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+      }
+      c.closePath();
     }
-    if (!chispas.length && !capaSucia) return;
-    dx.clearRect(0, 0, innerWidth, innerHeight);
-    chispas = chispas.filter(p => (p.vida += dt) < p.dura && p.y < innerHeight + 30);
-    for (const p of chispas) {
-      p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.giro += p.vg * dt;
-      dibujarChispa(p);
-    }
-    dx.globalAlpha = 1;
-    capaSucia = chispas.length > 0;
-  }
 
-  // Solo cuenta como toque si el dedo casi no se movió: así el scroll no lanza destellos.
-  let toque = null;
-  addEventListener('pointerdown', e => { toque = { x: e.clientX, y: e.clientY }; }, { passive: true });
-  addEventListener('pointerup', e => {
-    if (!toque || Math.hypot(e.clientX - toque.x, e.clientY - toque.y) > 10) return;
-    if (e.target.closest && e.target.closest('button, a, input, label')) return;
-    estallido(e.clientX, e.clientY);
-  }, { passive: true });
+    /* ───────── Destellos al tocar ───────── */
+    const capa = $('#destellos'), dx = capa.getContext('2d');
+    const colores = ['#ffe7a3', '#ffffff', '#bfe0ff', '#e0d2ff', '#ffd3e2'];
+    let chispas = [], lluviaHasta = 0;
 
-  /* ───────── Efectos de sonido ─────────
-     Se crean en el momento, sin archivos. VOLUMEN va de 0 (sin efectos) a 1. */
-  const VOLUMEN = .6;
-  let audio = null, salida, ruido;
-  function prepararAudio() {
-    const Clase = window.AudioContext || window.webkitAudioContext;
-    if (!Clase || !VOLUMEN) return false;
-    if (!audio) {
-      audio = new Clase();
-      salida = audio.createGain(); salida.gain.value = VOLUMEN; salida.connect(audio.destination);
-      ruido = audio.createBuffer(1, audio.sampleRate * 1.5, audio.sampleRate);
-      const datos = ruido.getChannelData(0);
-      for (let i = 0; i < datos.length; i++) datos[i] = Math.random() * 2 - 1;
+    function medirDestellos() {
+      const d = dpr();
+      capa.width = innerWidth * d; capa.height = innerHeight * d;
+      dx.setTransform(d, 0, 0, d, 0, 0);
     }
-    if (audio.state !== 'running') Promise.resolve(audio.resume()).catch(() => {});
-    return true;
-  }
-  // Campanita: la nota y un armónico agudo que se apaga antes.
-  function campanita(nota, espera, dura, vol) {
-    const t0 = audio.currentTime + espera;
-    for (const [mult, v, d] of [[1, vol, dura], [2.76, vol * .22, dura * .45]]) {
-      const o = audio.createOscillator(), g = audio.createGain();
-      o.frequency.value = nota * mult;
+
+    function chispa(x, y, extra) {
+      if (chispas.length > 160) return;
+      chispas.push(Object.assign({
+        x, y, vx: azar(-130, 130), vy: azar(-190, 20), g: 170, r: azar(5, 12), giro: azar(0, 6), vg: azar(-3, 3),
+        vida: 0, dura: azar(.8, 1.4), color: elige(colores), tipo: elige(['estrella', 'estrella', 'copo', 'nube'])
+      }, extra));
+    }
+    function estallido(x, y, n = 12) { for (let i = 0; i < (pocoMovimiento ? 4 : n); i++) chispa(x, y); }
+
+    function dibujarChispa(p) {
+      dx.globalAlpha = Math.max(0, Math.min(1, p.vida * 8, (p.dura - p.vida) * 2.5));
+      dx.fillStyle = dx.strokeStyle = p.color;
+      if (p.tipo === 'estrella') { estrella(dx, p.x, p.y, p.r, 5, .5, p.giro); dx.fill(); }
+      else if (p.tipo === 'copo') {
+        dx.lineWidth = 2; dx.lineCap = 'round'; dx.beginPath();
+        for (let i = 0; i < 3; i++) {
+          const a = p.giro + i * Math.PI / 3, c = Math.cos(a) * p.r, s = Math.sin(a) * p.r;
+          dx.moveTo(p.x - c, p.y - s); dx.lineTo(p.x + c, p.y + s);
+        }
+        dx.stroke();
+      } else {
+        dx.beginPath();
+        for (const [ox, oy, q] of [[-.8, .15, .55], [0, -.2, .8], [.85, .15, .5]]) {
+          dx.moveTo(p.x + ox * p.r + q * p.r, p.y + oy * p.r);
+          dx.arc(p.x + ox * p.r, p.y + oy * p.r, q * p.r, 0, 6.283);
+        }
+        dx.fill();
+      }
+    }
+
+    let capaSucia = false;
+    function pasoDestellos(ahora, dt) {
+      if (ahora < lluviaHasta && Math.random() < dt * 22) {
+        chispa(azar(0, innerWidth), -15, { vx: azar(-18, 18), vy: azar(90, 170), g: 10, dura: azar(4, 6), r: azar(5, 11) });
+      }
+      if (!chispas.length && !capaSucia) return;
+      dx.clearRect(0, 0, innerWidth, innerHeight);
+      chispas = chispas.filter(p => (p.vida += dt) < p.dura && p.y < innerHeight + 30);
+      for (const p of chispas) {
+        p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.giro += p.vg * dt;
+        dibujarChispa(p);
+      }
+      dx.globalAlpha = 1;
+      capaSucia = chispas.length > 0;
+    }
+
+    let toque = null;
+    addEventListener('pointerdown', e => { toque = { x: e.clientX, y: e.clientY }; }, { passive: true });
+    addEventListener('pointerup', e => {
+      if (!toque || Math.hypot(e.clientX - toque.x, e.clientY - toque.y) > 10) return;
+      if (e.target.closest && e.target.closest('button, a, input, label')) return;
+      estallido(e.clientX, e.clientY);
+    }, { passive: true });
+
+    /* ───────── Efectos de sonido ───────── */
+    const VOLUMEN = .6;
+    let audio = null, salida, ruido;
+    function prepararAudio() {
+      const Clase = window.AudioContext || window.webkitAudioContext;
+      if (!Clase || !VOLUMEN) return false;
+      if (!audio) {
+        audio = new Clase();
+        salida = audio.createGain(); salida.gain.value = VOLUMEN; salida.connect(audio.destination);
+        ruido = audio.createBuffer(1, audio.sampleRate * 1.5, audio.sampleRate);
+        const datos = ruido.getChannelData(0);
+        for (let i = 0; i < datos.length; i++) datos[i] = Math.random() * 2 - 1;
+      }
+      if (audio.state !== 'running') Promise.resolve(audio.resume()).catch(() => {});
+      return true;
+    }
+    function campanita(nota, espera, dura, vol) {
+      const t0 = audio.currentTime + espera;
+      for (const [mult, v, d] of [[1, vol, dura], [2.76, vol * .22, dura * .45]]) {
+        const o = audio.createOscillator(), g = audio.createGain();
+        o.frequency.value = nota * mult;
+        g.gain.setValueAtTime(.0001, t0);
+        g.gain.exponentialRampToValueAtTime(v, t0 + .008);
+        g.gain.exponentialRampToValueAtTime(.0001, t0 + d);
+        o.connect(g).connect(salida);
+        o.start(t0); o.stop(t0 + d + .05);
+      }
+    }
+    function soplido(desde, hasta, dura, vol) {
+      const t0 = audio.currentTime, n = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+      n.buffer = ruido;
+      f.type = 'bandpass'; f.Q.value = .9;
+      f.frequency.setValueAtTime(desde, t0); f.frequency.exponentialRampToValueAtTime(hasta, t0 + dura);
       g.gain.setValueAtTime(.0001, t0);
-      g.gain.exponentialRampToValueAtTime(v, t0 + .008);
-      g.gain.exponentialRampToValueAtTime(.0001, t0 + d);
-      o.connect(g).connect(salida);
-      o.start(t0); o.stop(t0 + d + .05);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + dura * .35);
+      g.gain.exponentialRampToValueAtTime(.0001, t0 + dura);
+      n.connect(f).connect(g).connect(salida);
+      n.start(t0); n.stop(t0 + dura);
     }
-  }
-  // Soplido: ruido filtrado que barre de una frecuencia a otra.
-  function soplido(desde, hasta, dura, vol) {
-    const t0 = audio.currentTime, n = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
-    n.buffer = ruido;
-    f.type = 'bandpass'; f.Q.value = .9;
-    f.frequency.setValueAtTime(desde, t0); f.frequency.exponentialRampToValueAtTime(hasta, t0 + dura);
-    g.gain.setValueAtTime(.0001, t0);
-    g.gain.exponentialRampToValueAtTime(vol, t0 + dura * .35);
-    g.gain.exponentialRampToValueAtTime(.0001, t0 + dura);
-    n.connect(f).connect(g).connect(salida);
-    n.start(t0); n.stop(t0 + dura);
-  }
-  function conSonido(fn) { try { if (prepararAudio()) fn(); } catch (e) { /* sin sonido */ } }
-  const sonidoGlobo = () => conSonido(() => {
-    soplido(1400, 4200, .9, .16);
-    const escala = [1047, 1175, 1319, 1568, 1760, 2093, 2349];
-    for (let i = 0; i < 9; i++) campanita(elige(escala), .05 + i * .11 + azar(0, .05), azar(.6, 1), .13 * (1 - i * .08));
-  });
-  const ACORDES = [[523, 659, 784], [587, 740, 880], [659, 784, 1047]];   // uno por tarjeta
-  const sonidoCarta = (i, abre) => conSonido(() => {
-    soplido(abre ? 700 : 2200, abre ? 2600 : 800, .38, .3);
-    const notas = abre ? ACORDES[i] : ACORDES[i].slice(0, 2).reverse();
-    notas.forEach((n, j) => campanita(n, .2 + j * .085, .75, abre ? .17 : .11));
-  });
-
-  /* ───────── Todos los botones responden: sonido, rebote y destellos ─────────
-     El globo de nieve y las tarjetas quedan fuera porque ya tienen su propio efecto. */
-  const NOTAS_TEMA = { noche: [523, 784], alba: [659, 988], aurora: [740, 1109] };
-  function notasDe(b) {
-    if (b.dataset.tema) return NOTAS_TEMA[b.dataset.tema];
-    if (b.matches('[data-cerrar], #introSaltar, #borrarDeseos')) return [784, 587];
-    if (b.matches('#introComenzar, #abrirSorpresa, #darAbrazo, #secreta, #verDibujo')) return [659, 784, 988, 1319];
-    if (b.matches('#rapidos button, #formDeseo button')) return [587, 880, 1175];
-    return [784, 1047];
-  }
-  document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('button, a.boton');
-    if (!b || b.disabled || b.matches('#bola, #agitar, .carta')) return;
-    const r = b.getBoundingClientRect(), teclado = !e.detail;
-    const x = teclado ? r.left + r.width / 2 : e.clientX, y = teclado ? r.top + r.height / 2 : e.clientY;
-    conSonido(() => notasDe(b).forEach((n, i) => campanita(n, i * .07, .5, .12)));
-    if (pocoMovimiento) return;
-    b.animate([{ scale: 1 }, { scale: .92, offset: .25 }, { scale: 1.06, offset: .6 }, { scale: 1 }], { duration: 380, easing: 'ease-out' });
-    for (let i = 0; i < 9; i++) chispa(x, y, { vx: azar(-110, 110), vy: azar(-150, 10), r: azar(4, 8), dura: azar(.5, .9) });
-  }, true);
-
-  /* ───────── Globo de nieve ───────── */
-  const bola = $('#bola'), cb = $('#nieveBola'), bx = cb.getContext('2d');
-  let R = 0, energia = 0, sentido = 1, granos = [], bolaVisible = false;
-  const frasesBola = [
-    'Que esta noche se sienta ligera.',
-    'Un paso a la vez también es avanzar.',
-    'Que nunca te falte algo bien heladito en estos días de sol.',
-    'Descansar también cuenta como plan.',
-    'Que mañana amanezca con buena luz.'
-  ];
-  if (GUIÑO) frasesBola.splice(1, 0, GUIÑO);
-  if (NOMBRE) $('#textoGracias').textContent = `Hice esto pensando en sacarte una sonrisa hoy, ${NOMBRE}. Gracias por estar aquí 🤍`;
-  let iFrase = -1;
-
-  function medirBola() {
-    const lado = cb.clientWidth;
-    if (!lado) return;
-    const d = dpr();
-    cb.width = cb.height = lado * d;
-    bx.setTransform(d, 0, 0, d, lado / 2 * d, lado / 2 * d);   // origen en el centro de la esfera
-    R = lado / 2;
-    if (!granos.length) granos = Array.from({ length: 550 }, (_, i) => {
-      const a = azar(0, 6.28), q = Math.sqrt(Math.random()) * .92;
-      return { x: Math.cos(a) * q, y: Math.sin(a) * q, vx: 0, vy: 0, r: azar(.008, .02), f: azar(0, 6.28), cae: azar(.1, .24), extra: i >= 130 };
+    function conSonido(fn) { try { if (prepararAudio()) fn(); } catch (e) { /* sin sonido */ } }
+    const sonidoGlobo = () => conSonido(() => {
+      soplido(1400, 4200, .9, .16);
+      const escala = [1047, 1175, 1319, 1568, 1760, 2093, 2349];
+      for (let i = 0; i < 9; i++) campanita(elige(escala), .05 + i * .11 + azar(0, .05), azar(.6, 1), .13 * (1 - i * .08));
     });
-    pintarBola();
-  }
+    const ACORDES = [[523, 659, 784], [587, 740, 880], [659, 784, 1047]];
+    const sonidoCarta = (i, abre) => conSonido(() => {
+      soplido(abre ? 700 : 2200, abre ? 2600 : 800, .38, .3);
+      const notas = abre ? ACORDES[i] : ACORDES[i].slice(0, 2).reverse();
+      notas.forEach((n, j) => campanita(n, .2 + j * .085, .75, abre ? .17 : .11));
+    });
 
-  // Física en unidades del radio: remolino que se apaga, gravedad suave y borde curvo.
-  function pasoBola(t, dt) {
-    energia *= Math.exp(-dt * .62);
-    const rafaga = Math.min(1, energia * 1.6);
-    for (const g of granos) {
-      if (g.extra && rafaga < .02) continue;
-      const d = Math.hypot(g.x, g.y) || .001;
-      const tx = -g.y / d * sentido, ty = g.x / d * sentido;
-      const mx = tx * energia * 2.2 + Math.sin(t * 2.3 + g.f) * (.05 + energia * .7);
-      const my = ty * energia * 2.2 + g.cae + Math.cos(t * 2.9 + g.f * 2) * energia * .7;
-      const k = Math.min(1, dt * 4);
-      g.vx += (mx - g.vx) * k; g.vy += (my - g.vy) * k;
-      g.x += g.vx * dt; g.y += g.vy * dt;
-      const n = Math.hypot(g.x, g.y);
-      if (n > .95) {
-        g.x *= .95 / n; g.y *= .95 / n;
-        // Los copos posados vuelven a caer de a pocos para que siempre nieve un poco.
-        if (energia < .15 && g.y > .5 && Math.random() < dt * .16) {
-          g.x = azar(-.45, .45); g.y = -.88; g.vx = g.vy = 0;
-        }
-      }
+    const NOTAS_TEMA = { noche: [523, 784], alba: [659, 988], aurora: [740, 1109] };
+    function notasDe(b) {
+      if (b.dataset.tema) return NOTAS_TEMA[b.dataset.tema];
+      if (b.matches('[data-cerrar], #borrarDeseos')) return [784, 587];
+      if (b.matches('#abrirSorpresa, #darAbrazo, #secreta, #verDibujo')) return [659, 784, 988, 1319];
+      if (b.matches('#rapidos button, #formDeseo button')) return [587, 880, 1175];
+      return [784, 1047];
     }
-  }
-  function pintarBola() {
-    bx.clearRect(-R, -R, R * 2, R * 2);
-    // Montículo de nieve al fondo
-    bx.fillStyle = 'rgba(255,255,255,.94)';
-    bx.beginPath(); bx.ellipse(0, R * 1.02, R * .95, R * .3, 0, 0, 6.283); bx.fill();
-    bx.fillStyle = '#fff'; bx.strokeStyle = 'rgba(96,136,206,.45)'; bx.lineWidth = .8;
-    // Los 130 de siempre y, al agitar, la ráfaga que se desvanece sola. Un trazo por grupo: rápido en celular.
-    for (const extra of [false, true]) {
-      const alfa = extra ? Math.min(1, energia * 1.6) : 1;
-      if (alfa < .02) continue;
-      bx.globalAlpha = alfa;
-      bx.beginPath();
+    document.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('button, a.boton');
+      if (!b || b.disabled || b.matches('#bola, #agitar, .carta')) return;
+      const r = b.getBoundingClientRect(), teclado = !e.detail;
+      const x = teclado ? r.left + r.width / 2 : e.clientX, y = teclado ? r.top + r.height / 2 : e.clientY;
+      conSonido(() => notasDe(b).forEach((n, i) => campanita(n, i * .07, .5, .12)));
+      if (pocoMovimiento) return;
+      b.animate([{ scale: 1 }, { scale: .92, offset: .25 }, { scale: 1.06, offset: .6 }, { scale: 1 }], { duration: 380, easing: 'ease-out' });
+      for (let i = 0; i < 9; i++) chispa(x, y, { vx: azar(-110, 110), vy: azar(-150, 10), r: azar(4, 8), dura: azar(.5, .9) });
+    }, true);
+
+    /* ───────── Globo de nieve ───────── */
+    const bola = $('#bola'), cb = $('#nieveBola'), bx = cb.getContext('2d');
+    let R = 0, energia = 0, sentido = 1, granos = [], bolaVisible = false;
+    const frasesBola = [
+      'Que esta noche se sienta ligera.',
+      'Un paso a la vez también es avanzar.',
+      'Que nunca te falte algo bien heladito en estos días de sol.',
+      'Descansar también cuenta como plan.',
+      'Que mañana amanezca con buena luz.'
+    ];
+    if (GUIÑO) frasesBola.splice(1, 0, GUIÑO);
+    if (NOMBRE) $('#textoGracias').textContent = `Hice esto pensando en sacarte una sonrisa hoy, ${NOMBRE}. Gracias por estar aquí 🤍`;
+    let iFrase = -1;
+
+    function medirBola() {
+      const lado = cb.clientWidth;
+      if (!lado) return;
+      const d = dpr();
+      cb.width = cb.height = lado * d;
+      bx.setTransform(d, 0, 0, d, lado / 2 * d, lado / 2 * d);
+      R = lado / 2;
+      if (!granos.length) granos = Array.from({ length: 550 }, (_, i) => {
+        const a = azar(0, 6.28), q = Math.sqrt(Math.random()) * .92;
+        return { x: Math.cos(a) * q, y: Math.sin(a) * q, vx: 0, vy: 0, r: azar(.008, .02), f: azar(0, 6.28), cae: azar(.1, .24), extra: i >= 130 };
+      });
+      pintarBola();
+    }
+
+    function pasoBola(t, dt) {
+      energia *= Math.exp(-dt * .62);
+      const rafaga = Math.min(1, energia * 1.6);
       for (const g of granos) {
-        if (g.extra !== extra) continue;
-        const x = g.x * R, y = g.y * R, q = Math.max(1.3, g.r * R);
-        bx.moveTo(x + q, y); bx.arc(x, y, q, 0, 6.283);
-      }
-      bx.fill(); bx.stroke();
-    }
-    bx.globalAlpha = 1;
-  }
-
-  function agitar() {
-    sonidoGlobo();
-    if (energia < .1) for (const g of granos) if (g.extra) {
-      const a = azar(0, 6.28), q = Math.sqrt(Math.random()) * .92;
-      g.x = Math.cos(a) * q; g.y = Math.sin(a) * q; g.vx = g.vy = 0;
-    }
-    energia = Math.min(1.5, energia + 1.15);
-    sentido = -sentido;
-    tormenta = 1;
-    if (!pocoMovimiento) {
-      bola.getAnimations().forEach(a => a.cancel());
-      const s = sentido;
-      bola.animate([
-        { transform: 'none' },
-        { transform: `translate(${-16 * s}px,-8px) rotate(${-13 * s}deg)`, offset: .12 },
-        { transform: `translate(${18 * s}px,-14px) rotate(${14 * s}deg)`, offset: .28 },
-        { transform: `translate(${-14 * s}px,-10px) rotate(${-10 * s}deg)`, offset: .44 },
-        { transform: `translate(${10 * s}px,-5px) rotate(${7 * s}deg)`, offset: .6 },
-        { transform: `translate(${-4 * s}px,0) rotate(${-3 * s}deg)`, offset: .78 },
-        { transform: `rotate(${1.2 * s}deg)`, offset: .9 },
-        { transform: 'none' }
-      ], { duration: 1150, easing: 'ease-in-out' });
-    }
-    if (navigator.vibrate) navigator.vibrate(25);
-    iFrase = (iFrase + 1) % frasesBola.length;
-    $('#fraseBola').textContent = frasesBola[iFrase];
-  }
-  bola.addEventListener('click', agitar);
-  $('#agitar').addEventListener('click', agitar);
-  new IntersectionObserver(([e]) => { bolaVisible = e.isIntersecting; }).observe(bola);
-
-  /* ───────── Bucle único de animación ───────── */
-  let antes = performance.now();
-  function cuadro(ahora) {
-    const dt = Math.min(.05, Math.max(0, (ahora - antes) / 1000)), t = ahora / 1000;
-    antes = ahora;
-    if (!pocoMovimiento && !document.documentElement.classList.contains('intro')) pintarCielo(t, dt);
-    if (bolaVisible && R) { pasoBola(t, dt); pintarBola(); }
-    pasoGlobos(t, dt);
-    pasoDestellos(ahora, dt);
-    requestAnimationFrame(cuadro);
-  }
-
-  function medir() { medirCielo(); medirDestellos(); medirBola(); }
-  let espera;
-  addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(medir, 150); });
-
-  /* ───────── Globos de deseos ───────── */
-  const URL_GLOBO = 'https://i.pinimg.com/736x/e6/85/bc/e685bc9233e63a129bb8941d7b09be5a.jpg';
-  const tintes = [                                     // [globo, cinta]
-    ['#b9d2ff', '#4f7fe0'],                                             // azul
-    ['#c4f0d8', '#3fae86'],                                             // verde
-    ['#dccfff', '#8f74dc'],                                             // morado
-    ['#c6efff', '#42aedb'],                                             // celeste
-    ['linear-gradient(160deg, #c6efff, #dccfff)', '#7391e4'],           // celeste + morado
-    ['linear-gradient(160deg, #c4f0d8, #b9d2ff)', '#3f9fc0']            // verde + azul
-  ];
-  const copo = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-5V5M-4.3-2.5 4.3 2.5M-4.3 2.5 4.3-2.5"/>`;
-  const destello = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-6 1.5-1.5 6 0 1.5 1.5 0 6-1.5 1.5-6 0-1.5-1.5z"/>`;
-  const luces = [[13, 79], [25, 86], [38, 90], [51, 91], [64, 89.5], [76, 85], [88, 78]]
-    .map(([x, y], i) => `<circle class="luz" cx="${x}" cy="${y + 3}" r="2.7" fill="${['#6f9dff', '#6fdcae', '#b196f5', '#7fdcff'][i % 4]}" stroke="#fff" stroke-width=".7"/>`).join('');
-  const ADORNO = `<svg class="adorno" viewBox="0 0 100 108">
-      <g stroke="#fff" stroke-width="1.5" stroke-linecap="round">${copo(50, 11, 1.1)}${copo(70, 17, .8)}${copo(84, 31, .7)}${copo(16, 34, .7)}</g>
-      <path d="M2 68Q50 112 98 68L98 108H2z" fill="var(--cinta)" opacity=".28"/>
-      <path d="M2 68Q50 112 98 68" fill="none" stroke="var(--cinta)" stroke-width="1.6"/>${luces}</svg>`;
-  const BRILLOS = `<svg class="brillos" viewBox="0 0 118 118">${destello(8, 24, 1)}${destello(109, 40, 1.2)}${destello(103, 13, .7)}${destello(6, 78, .7)}</svg>`;
-  const MONO = `<svg class="mono" viewBox="0 0 80 62" fill="var(--cinta)">
-      <path d="M40 20C36 34 45 42 40 62" fill="none" stroke="#fff" stroke-width="1.8"/>
-      <g fill="none" stroke="var(--cinta)" stroke-width="3.4" stroke-linecap="round"><path d="M36 20C24 28 32 36 21 42S22 52 14 56"/><path d="M44 20C56 28 48 36 59 42S58 52 66 56"/></g>
-      <path d="M40 15C28-2 8-1 9 14S28 31 40 17zM40 15C52-2 72-1 71 14S52 31 40 17z"/>
-      <path d="M34 15C27 8 18 7 17 13S27 21 34 16zM46 15C53 8 62 7 63 13S53 21 46 16z" fill="#fff" opacity=".4"/>
-      <rect x="33.5" y="8.5" width="13" height="14" rx="5"/><rect x="36" y="10.5" width="4" height="6" rx="2" fill="#fff" opacity=".6"/></svg>`;
-  let deseos = [], iTinte = 0;
-
-  // Los deseos se guardan solo en este navegador, para que sigan aquí en la próxima visita.
-  try {
-    const leidos = JSON.parse(localStorage.getItem('deseos'));
-    if (Array.isArray(leidos)) deseos = leidos.filter(d => typeof d === 'string' && d).slice(-9);
-  } catch (e) { /* sin almacenamiento */ }
-
-  function mostrarDeseos() {
-    const n = deseos.length, listos = n >= 3, b = $('#abrirSorpresa');
-    $$('.estrella').forEach((e, i) => e.classList.toggle('llena', i < n));
-    $('#cuenta').textContent = listos ? 'Tus deseos ya están en el cielo' : `${n} de 3 deseos`;
-    b.disabled = !listos;
-    b.textContent = listos ? 'Abrir la sorpresa' : 'Sorpresa cerrada';
-    if (!listos) b.classList.remove('lista-ya');
-    $('#guardados').hidden = !n;
-    $('#guardados ul').replaceChildren(...deseos.map(d => {
-      const li = document.createElement('li');
-      li.textContent = d;
-      return li;
-    }));
-  }
-  function guardarDeseos() {
-    try { localStorage.setItem('deseos', JSON.stringify(deseos)); } catch (e) { /* sin almacenamiento */ }
-    mostrarDeseos();
-  }
-  $('#borrarDeseos').addEventListener('click', () => {
-    deseos = [];
-    guardarDeseos();
-    $('#deseo').focus({ preventScroll: true });
-    aviso('El cielo quedó listo para nuevos deseos');
-  });
-  mostrarDeseos();
-
-  const precarga = new Image(); precarga.referrerPolicy = 'no-referrer'; precarga.src = URL_GLOBO;
-
-  function lanzarGlobo(texto) {
-    const cielo = $('#globos');
-    if (cielo.children.length >= 8) cielo.firstChild.remove();
-
-    const g = document.createElement('div');
-    g.className = 'globo';
-    const [tinte, cinta] = tintes[iTinte++ % tintes.length];
-    g.style.setProperty('--tinte', tinte);
-    g.style.setProperty('--cinta', cinta);
-    g.innerHTML = `<div class="vaiven"><div class="forma">${ADORNO}</div>${BRILLOS}${MONO}<div class="texto"></div></div>`;
-    const img = document.createElement('img');
-    img.alt = ''; img.draggable = false; img.referrerPolicy = 'no-referrer';
-    img.onerror = () => imgFail(img);
-    img.src = URL_GLOBO;
-    $('.forma', g).prepend(img);                       // la imagen va debajo de los adornos
-    $('.texto', g).textContent = texto;               // textContent: el deseo nunca se interpreta como HTML
-    cielo.append(g);
-
-    const ancho = g.offsetWidth, alto = g.offsetHeight;
-    const globo = {
-      el: g, ancho, alto, x: azar(48, Math.max(48, innerWidth - ancho - 48)),
-      y: pocoMovimiento ? innerHeight * .3 : innerHeight, vx: 0, vy: 0, f: azar(0, 6.28), vida: 0, dedo: null
-    };
-    enElAire.push(globo);
-    moverGlobo(globo);
-    hacerArrastrable($('.forma', g), globo);
-  }
-
-  /* Los globos suben solos, pero se pueden arrastrar, lanzar o empujar con un toque. */
-  const enElAire = [];
-  function moverGlobo(b) {
-    const giro = Math.max(-16, Math.min(16, b.vx * .035));
-    b.el.style.transform = `translate3d(${b.x}px, ${b.y}px, 0) rotate(${giro}deg)`;
-  }
-  function pasoGlobos(t, dt) {
-    for (let i = enElAire.length - 1; i >= 0; i--) {
-      const b = enElAire[i];
-      if (!b.el.isConnected) { enElAire.splice(i, 1); continue; }
-      if (b.dedo) { b.vx *= Math.exp(-dt * 8); b.vy *= Math.exp(-dt * 8); moverGlobo(b); continue; }
-      b.vida += dt;
-      const subida = pocoMovimiento ? 0 : -(innerHeight + b.alto) / 9.5;
-      const deriva = pocoMovimiento ? 0 : Math.sin(t * .9 + b.f) * 14;
-      const k = 1 - Math.exp(-dt * 1.7);                 // la velocidad del lanzamiento se calma poco a poco
-      b.vx += (deriva - b.vx) * k;
-      b.vy += (subida - b.vy) * k;
-      b.x += b.vx * dt; b.y += b.vy * dt;
-      const tope = Math.max(0, innerWidth - b.ancho);
-      if (b.x < 0) { b.x = 0; b.vx = Math.abs(b.vx) * .5; }
-      if (b.x > tope) { b.x = tope; b.vx = -Math.abs(b.vx) * .5; }
-      if (b.y > innerHeight) { b.y = innerHeight; b.vy = 0; }
-      if (b.y < -b.alto - 30 || (pocoMovimiento && b.vida > 7)) { b.el.remove(); enElAire.splice(i, 1); continue; }
-      moverGlobo(b);
-    }
-  }
-
-  function hacerArrastrable(forma, b) {
-    forma.addEventListener('pointerdown', e => {
-      if (b.dedo || e.button) return;
-      e.stopPropagation();
-      forma.setPointerCapture(e.pointerId);
-      b.dedo = { id: e.pointerId, dx: e.clientX - b.x, dy: e.clientY - b.y, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: e.timeStamp, movio: false };
-      b.vx = b.vy = 0;
-      b.el.classList.add('agarrado');
-    });
-    forma.addEventListener('pointermove', e => {
-      const d = b.dedo;
-      if (!d || d.id !== e.pointerId) return;
-      if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 8) d.movio = true;
-      const seg = Math.max(.008, (e.timeStamp - d.t) / 1000), lim = v => Math.max(-900, Math.min(900, v));
-      b.vx = b.vx * .5 + lim((e.clientX - d.x) / seg) * .5;
-      b.vy = b.vy * .5 + lim((e.clientY - d.y) / seg) * .5;
-      d.x = e.clientX; d.y = e.clientY; d.t = e.timeStamp;
-      b.x = Math.max(-b.ancho * .3, Math.min(innerWidth - b.ancho * .7, e.clientX - d.dx));
-      b.y = e.clientY - d.dy;
-      moverGlobo(b);
-    });
-    const soltar = e => {
-      const d = b.dedo;
-      if (!d || d.id !== e.pointerId) return;
-      e.stopPropagation();
-      b.dedo = null;
-      b.el.classList.remove('agarrado');
-      if (e.type !== 'pointerup' || d.movio) return;
-      // Toque simple: si hay un botón debajo, el toque es para él; si no, el globo recibe un empujoncito.
-      const debajo = document.elementsFromPoint(e.clientX, e.clientY).find(n => !n.closest('#globos'));
-      const control = debajo && debajo.closest('button, a, input');
-      if (control) { control.focus({ preventScroll: true }); if (control.tagName !== 'INPUT') control.click(); return; }
-      b.vx = azar(120, 220) * (e.clientX < b.x + b.ancho / 2 ? 1 : -1);
-      b.vy = -260;
-      estallido(e.clientX, e.clientY, 8);
-    };
-    forma.addEventListener('pointerup', soltar);
-    forma.addEventListener('pointercancel', soltar);
-  }
-
-  function pedirDeseo(texto) {
-    lanzarGlobo(texto);
-    const antes = deseos.length;
-    deseos = [...deseos, texto].slice(-9);             // se conservan los 9 más recientes
-    guardarDeseos();
-    if (deseos.length < 3 || antes >= 3) aviso('Tu deseo va subiendo');
-    else {
-      const b = $('#abrirSorpresa');
-      b.classList.add('lista-ya');
-      const r = b.getBoundingClientRect();
-      estallido(r.left + r.width / 2, r.top + r.height / 2, 24);
-      aviso('Se abrió una sorpresa');
-    }
-  }
-
-  $('#formDeseo').addEventListener('submit', e => {
-    e.preventDefault();
-    const campo = $('#deseo'), texto = campo.value.trim();
-    if (!texto) { aviso('Escribe un deseo o elige uno de abajo'); campo.focus(); return; }
-    campo.value = '';
-    campo.blur();                                      // cierra el teclado para ver subir el globo
-    pedirDeseo(texto);
-  });
-  $$('#rapidos button').forEach(b => b.addEventListener('click', () => pedirDeseo(b.textContent)));
-
-  /* ───────── Tarjetas ───────── */
-  const carril = $('#carril'), cartas = $$('.carta'), puntos = $$('#puntos button');
-  cartas.forEach((c, i) => c.addEventListener('click', () => {
-    const abre = c.getAttribute('aria-pressed') !== 'true';
-    c.setAttribute('aria-pressed', abre);
-    sonidoCarta(i, abre);
-    if (pocoMovimiento) return;
-    c.classList.remove('volteando'); void c.offsetWidth;   // reinicia el reflejo si se toca seguido
-    c.classList.add('volteando');
-    clearTimeout(c.reposo);
-    c.reposo = setTimeout(() => c.classList.remove('volteando'), 1100);
-    c.animate([{ transform: 'none' }, { transform: 'translateY(-12px) scale(1.05)', offset: .4 }, { transform: 'none' }], { duration: 800, easing: 'ease-in-out' });
-    setTimeout(() => bordeDeChispas(c, abre ? 26 : 12), 260);
-  }));
-  // Estrellitas, copos y nubes que salen desde el contorno de la tarjeta.
-  function bordeDeChispas(c, n) {
-    const r = c.getBoundingClientRect(), mx = r.left + r.width / 2, my = r.top + r.height / 2;
-    for (let i = 0; i < n; i++) {
-      const a = i / n * 6.283 + azar(-.1, .1), co = Math.cos(a), se = Math.sin(a);
-      const k = Math.min(r.width / 2 / Math.abs(co || .001), r.height / 2 / Math.abs(se || .001));
-      chispa(mx + co * k, my + se * k, { vx: co * azar(30, 90), vy: se * azar(30, 90) - 25, g: 60, r: azar(5, 10) });
-    }
-  }
-  const centrar = c => carril.scrollTo({ left: c.offsetLeft - carril.offsetLeft - (carril.clientWidth - c.offsetWidth) / 2, behavior: pocoMovimiento ? 'auto' : 'smooth' });
-  puntos.forEach((p, i) => p.addEventListener('click', () => centrar(cartas[i])));
-  const vigiaCartas = new IntersectionObserver(entradas => entradas.forEach(e => {
-    if (!e.isIntersecting) return;
-    const i = cartas.indexOf(e.target);
-    puntos.forEach((p, j) => j === i ? p.setAttribute('aria-current', 'true') : p.removeAttribute('aria-current'));
-  }), { root: carril, threshold: .7 });
-  cartas.forEach(c => vigiaCartas.observe(c));
-
-  /* ───────── Ventanas ───────── */
-  let abierta = null, volverA = null;
-  function abrir(v) {
-    volverA = document.activeElement;
-    abierta = v;
-    v.hidden = false;
-    v.scrollTop = 0;
-    $('#pagina').inert = true;
-    $('#globos').classList.add('quieto');
-    document.documentElement.style.overflow = 'hidden';
-  }
-  function cerrar() {
-    if (!abierta) return;
-    clearTimeout(reloj);
-    pararDibujo();
-    lluviaHasta = 0;
-    abierta.hidden = true;
-    abierta = null;
-    $('#pagina').inert = false;
-    $('#globos').classList.remove('quieto');
-    document.documentElement.style.overflow = '';
-    if (volverA) volverA.focus({ preventScroll: true });
-  }
-  $$('[data-cerrar]').forEach(b => b.addEventListener('click', cerrar));
-  addEventListener('keydown', e => {
-    if (!abierta) return;
-    if (e.key === 'Escape') { cerrar(); return; }
-    if (e.key !== 'Tab') return;                       // el foco se queda dentro de la ventana
-    const focos = $$('button', abierta).filter(b => b.offsetParent);
-    if (!focos.length) return;
-    const primero = focos[0], ultimo = focos[focos.length - 1];
-    if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus(); }
-    else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus(); }
-  });
-
-  $('#abrirSorpresa').addEventListener('click', e => {
-    e.currentTarget.classList.remove('lista-ya');
-    abrir($('#sorpresa'));
-    $('#sorpresa [data-cerrar]').focus({ preventScroll: true });
-    lluviaHasta = performance.now() + 3500;
-  });
-
-  $('#secreta').addEventListener('click', e => {
-    const r = e.currentTarget.getBoundingClientRect();
-    abrir($('#escondido'));
-    estallido(r.left + r.width / 2, r.top + r.height / 2, 22);
-    $('#escondido [data-cerrar]').focus({ preventScroll: true });
-  });
-
-  /* ───────── Dibujo con ecuaciones (Cinnamoroll) ─────────
-     Coordenadas en Canvas 2D (y positiva hacia abajo). */
-  const lienzoD = $('#plano'), gd = lienzoD.getContext('2d');
-  const muestrea = (fn, a, b, n = 160) => Array.from({ length: n + 1 }, (_, i) => fn(a + (b - a) * i / n));
-  function ellipsePts(cx, cy, rx, ry, rotDeg = 0, steps = 140) {
-    const q = rotDeg * Math.PI / 180, co = Math.cos(q), se = Math.sin(q);
-    return muestrea(t => {
-      const x = rx * Math.cos(t), y = ry * Math.sin(t);
-      return [cx + x * co - y * se, cy + x * se + y * co];
-    }, 0, Math.PI * 2, steps);
-  }
-  const DOSPI = Math.PI * 2;
-  const partes = [
-    { n: 'Oreja izquierda', e: '(x = -3.1 + R(-22°)(2.35cos t, 0.9sin t))', b: '#9fd8ff', f: '#ffffff',
-      p: ellipsePts(-3.05, 0.35, 2.35, 0.9, -22) },
-    { n: 'Oreja derecha', e: '(x = 3.1 + R(22°)(2.35cos t, 0.9sin t))', b: '#9fd8ff', f: '#ffffff',
-      p: ellipsePts(3.05, 0.35, 2.35, 0.9, 22) },
-    { n: 'Cabeza', e: '(x/2.25)² + (y/1.58)² = 1', b: '#9fd8ff', f: '#ffffff',
-      p: ellipsePts(0, 0.05, 2.25, 1.58, 0) },
-    { n: 'Mejilla izquierda', e: '((x + 1.35)/0.38)² + ((y − 0.38)/0.22)² = 1', b: '#f9a8d4', f: 'rgba(255, 200, 221, 0.92)',
-      p: ellipsePts(-1.35, 0.38, 0.38, 0.22) },
-    { n: 'Mejilla derecha', e: '((x − 1.35)/0.38)² + ((y − 0.38)/0.22)² = 1', b: '#f9a8d4', f: 'rgba(255, 200, 221, 0.92)',
-      p: ellipsePts(1.35, 0.38, 0.38, 0.22) },
-    { n: 'Ojito izquierdo', e: '((x + 0.92)/0.21)² + ((y − 0.02)/0.27)² = 1', b: '#38bdf8', f: '#4ea8de',
-      p: ellipsePts(-0.92, 0.02, 0.21, 0.27) },
-    { n: 'Ojito derecho', e: '((x − 0.92)/0.21)² + ((y − 0.02)/0.27)² = 1', b: '#38bdf8', f: '#4ea8de',
-      p: ellipsePts(0.92, 0.02, 0.21, 0.27) },
-    { n: 'Brillo ojo izquierdo', e: '(x + 0.98)² + (y + 0.07)² = 0.07²', b: '#ffffff', f: '#ffffff',
-      p: ellipsePts(-0.98, -0.07, 0.07, 0.07, 0, 50) },
-    { n: 'Brillo ojo derecho', e: '(x − 0.86)² + (y + 0.07)² = 0.07²', b: '#ffffff', f: '#ffffff',
-      p: ellipsePts(0.86, -0.07, 0.07, 0.07, 0, 50) },
-    { n: 'Boquita', e: 'y = 0.25 + 0.17·|sin(π·x / 0.42)|', b: '#4ea8de', f: null,
-      p: muestrea(u => [u * 0.42, 0.25 + Math.abs(Math.sin(u * Math.PI)) * 0.17], -1, 1, 100) },
-    { n: 'Estrellita dorada', e: 'r(t) = 0.28 + 0.14·cos(5t)', b: '#fde68a', f: '#fde68a',
-      p: muestrea(t => {
-        const q = 0.28 + 0.14 * Math.cos(5 * t), a = t - Math.PI / 2;
-        return [2.65 + q * Math.cos(a), -1.65 + q * Math.sin(a)];
-      }, 0, DOSPI, 200) }
-  ];
-  // Duración según el largo de cada curva
-  for (const q of partes) {
-    let largo = 0;
-    for (let i = 1; i < q.p.length; i++) largo += Math.hypot(q.p[i][0] - q.p[i - 1][0], q.p[i][1] - q.p[i - 1][1]);
-    q.dura = Math.max(.4, Math.min(1.7, largo * .17));
-  }
-
-  let cuadroD = 0, antesD = 0, iParte = 0, avanceD = 0, ejes = true, relleno = true;
-
-  function rotular() {
-    const q = partes[iParte];
-    $('#parteNombre').textContent = q ? q.n : 'Dibujo completo';
-    $('#parteEcuacion').textContent = q ? q.e : `${partes.length} curvas paramétricas`;
-  }
-  function pintarDibujo() {
-    const w = lienzoD.clientWidth, h = lienzoD.clientHeight, d = dpr();
-    if (!w) return;
-    if (lienzoD.width !== Math.round(w * d) || lienzoD.height !== Math.round(h * d)) { lienzoD.width = Math.round(w * d); lienzoD.height = Math.round(h * d); }
-    const k = Math.min(w / 12.2, h / 6.2), X = x => w / 2 + x * k, Y = y => h / 2 + y * k;
-    gd.setTransform(d, 0, 0, d, 0, 0);
-    gd.clearRect(0, 0, w, h);
-    if (ejes) {
-      gd.lineWidth = 1; gd.strokeStyle = 'rgba(159,200,255,.11)'; gd.beginPath();
-      for (let i = -6; i <= 6; i++) { gd.moveTo(X(i), 0); gd.lineTo(X(i), h); gd.moveTo(0, Y(i)); gd.lineTo(w, Y(i)); }
-      gd.stroke();
-      gd.strokeStyle = 'rgba(190,218,255,.5)'; gd.lineWidth = 1.3; gd.beginPath();
-      gd.moveTo(X(0), 0); gd.lineTo(X(0), h); gd.moveTo(0, Y(0)); gd.lineTo(w, Y(0)); gd.stroke();
-      gd.fillStyle = 'rgba(211,226,251,.75)'; gd.font = '600 11px Quicksand, sans-serif';
-      for (let i = -5; i <= 5; i++) if (i) { gd.fillText(i, X(i) + 3, Y(0) + 13); if (Math.abs(i) <= 3) gd.fillText(i, X(0) + 4, Y(i) - 4); }
-      gd.font = 'italic 15px Georgia, serif';
-      gd.fillText('x', w - 14, Y(0) - 7); gd.fillText('y', X(0) + 8, 14);
-    }
-    gd.lineJoin = gd.lineCap = 'round';
-    let punta = null;
-    for (let j = 0; j <= iParte && j < partes.length; j++) {
-      const q = partes[j], lista = j < iParte, n = lista ? q.p.length : Math.max(1, Math.floor(avanceD * (q.p.length - 1)) + 1);
-      gd.beginPath();
-      for (let i = 0; i < n; i++) gd.lineTo(X(q.p[i][0]), Y(q.p[i][1]));
-      if (lista && q.f) { gd.closePath(); if (relleno) { gd.fillStyle = q.f; gd.fill(); } }
-      gd.strokeStyle = q.b; gd.lineWidth = Math.max(1.8, k * .055); gd.stroke();
-      if (!lista) punta = q.p[n - 1];
-    }
-    if (punta) {
-      gd.save();
-      gd.fillStyle = '#fde68a'; gd.shadowColor = '#fde68a'; gd.shadowBlur = 18 * d;
-      gd.beginPath(); gd.arc(X(punta[0]), Y(punta[1]), 5, 0, DOSPI); gd.fill(); gd.fill();
-      gd.restore();
-    }
-  }
-  function pasoDibujo(ahora) {
-    avanceD += Math.min(.05, Math.max(0, (ahora - antesD) / 1000)) / partes[iParte].dura;
-    antesD = ahora;
-    if (avanceD >= 1) {
-      avanceD = 0; iParte++;
-      const nota = [523, 587, 659, 784, 880][iParte % 5] * (iParte > 5 ? 2 : 1);
-      conSonido(() => campanita(nota, 0, .5, .05));
-      rotular();
-    }
-    pintarDibujo();
-    cuadroD = iParte < partes.length ? requestAnimationFrame(pasoDibujo) : 0;
-  }
-  function pararDibujo() { cancelAnimationFrame(cuadroD); cuadroD = 0; }
-  function empezarDibujo() {
-    pararDibujo();
-    iParte = pocoMovimiento ? partes.length : 0;       // con movimiento reducido se muestra ya terminado
-    avanceD = 0; antesD = performance.now();
-    rotular(); pintarDibujo();
-    if (!pocoMovimiento) cuadroD = requestAnimationFrame(pasoDibujo);
-  }
-  $('#verDibujo').addEventListener('click', () => {
-    cerrar();                                          // al cerrar el dibujo, el foco vuelve a la estrella
-    abrir($('#dibujo'));
-    $('#redibujar').focus({ preventScroll: true });
-    empezarDibujo();
-  });
-  $('#redibujar').addEventListener('click', empezarDibujo);
-  $('#verEjes').addEventListener('click', e => { ejes = !ejes; e.currentTarget.setAttribute('aria-pressed', ejes); pintarDibujo(); });
-  $('#verRelleno').addEventListener('click', e => { relleno = !relleno; e.currentTarget.setAttribute('aria-pressed', relleno); pintarDibujo(); });
-  addEventListener('resize', () => { if (abierta === $('#dibujo')) pintarDibujo(); });
-
-  /* ───────── Secuencia del abrazo ───────── */
-  let reloj, toma = 0;
-  function irAToma(n) {
-    clearTimeout(reloj);
-    toma = n;
-    const fin = n === 3;
-    $('#tomas').hidden = fin;
-    $('#gracias').hidden = !fin;
-    // La toma 1 sigue debajo mientras la 2 aparece, para que el fundido no parpadee.
-    $('#toma1').classList.toggle('activa', n === 1 || n === 2);
-    $('#toma2').classList.toggle('activa', n === 2);
-    if (n === 1) { $('#textoToma').textContent = 'Alguien viene hacia ti…'; lluviaHasta = performance.now() + 9000; }
-    if (n === 2) $('#textoToma').textContent = 'Un abrazo suavecito, sin apuro';
-    if (fin) { $('#textoGracias').focus({ preventScroll: true }); estallido(innerWidth / 2, innerHeight * .4, 26); }
-    else reloj = setTimeout(() => irAToma(n + 1), n === 1 ? 4600 : 5400);
-  }
-  $('#darAbrazo').addEventListener('click', () => {
-    abrir($('#secuencia'));
-    irAToma(1);
-    $('#siguienteToma').focus({ preventScroll: true });
-  });
-  $('#siguienteToma').addEventListener('click', () => irAToma(toma + 1));
-  $('#otraVez').addEventListener('click', () => { irAToma(1); $('#siguienteToma').focus({ preventScroll: true }); });
-
-  /* ───────── Cajita musical (YouTube IFrame API) ─────────
-     El reproductor se carga recién al tocar el botón, para que la página abra rápido. */
-  const pistas = [
-    { id: '19U_Bhb6-mE', titulo: 'Cinnamoroll Theme Song' },
-    { id: 'DAiWR7BKqxY', titulo: 'Neoki Yashi no Ki' },
-    { id: 'iK8FdLT45W4', titulo: 'Tokimeki Rainbow' },
-    { id: '7CE5ndBBhu0', titulo: 'Kimi Dake no Mahou' }
-  ];
-  const panel = $('#miniPlayer');
-  let iPista = 0, yt = null, ytListo = false, ytPedido = false, fallos = 0, avisoToque;
-
-  const marcarMusica = si => $('#musica').setAttribute('aria-pressed', si);
-  const mostrarTitulo = () => { $('#ytTitulo').textContent = pistas[iPista].titulo; };
-
-  function cargarYT() {
-    if (ytPedido) return;
-    ytPedido = true;
-    const tag = document.createElement('script');
-    tag.src = 'https://www.youtube.com/iframe_api';
-    tag.onerror = () => { ytPedido = false; tag.remove(); aviso('No se pudo cargar la música. Revisa tu conexión'); };
-    document.head.append(tag);
-  }
-
-  window.onYouTubeIframeAPIReady = () => {
-    const opciones = { playsinline: 1, rel: 0 };
-    if (location.protocol.startsWith('http')) opciones.origin = location.origin;
-    yt = new YT.Player('ytFrame', {
-      videoId: pistas[iPista].id,
-      playerVars: opciones,
-      events: {
-        onReady() { ytListo = true; if (!panel.hidden) sonar(); },
-        onStateChange(e) {
-          if (e.data === YT.PlayerState.PLAYING) {
-            fallos = 0; clearTimeout(avisoToque); marcarMusica(true);
-            if (panel.hidden) yt.pauseVideo();
+        if (g.extra && rafaga < .02) continue;
+        const d = Math.hypot(g.x, g.y) || .001;
+        const tx = -g.y / d * sentido, ty = g.x / d * sentido;
+        const mx = tx * energia * 2.2 + Math.sin(t * 2.3 + g.f) * (.05 + energia * .7);
+        const my = ty * energia * 2.2 + g.cae + Math.cos(t * 2.9 + g.f * 2) * energia * .7;
+        const k = Math.min(1, dt * 4);
+        g.vx += (mx - g.vx) * k; g.vy += (my - g.vy) * k;
+        g.x += g.vx * dt; g.y += g.vy * dt;
+        const n = Math.hypot(g.x, g.y);
+        if (n > .95) {
+          g.x *= .95 / n; g.y *= .95 / n;
+          if (energia < .15 && g.y > .5 && Math.random() < dt * .16) {
+            g.x = azar(-.45, .45); g.y = -.88; g.vx = g.vy = 0;
           }
-          if (e.data === YT.PlayerState.PAUSED) marcarMusica(false);
-          if (e.data === YT.PlayerState.ENDED) cambiarPista(1);
-        },
-        // Si una canción no se puede reproducir aquí, pasa a la siguiente; si fallan todas, avisa.
-        onError() {
-          clearTimeout(avisoToque);
-          marcarMusica(false);
-          if (++fallos < pistas.length) cambiarPista(1);
-          else aviso('YouTube no permitió reproducir las canciones aquí');
         }
       }
+    }
+    function pintarBola() {
+      bx.clearRect(-R, -R, R * 2, R * 2);
+      bx.fillStyle = 'rgba(255,255,255,.94)';
+      bx.beginPath(); bx.ellipse(0, R * 1.02, R * .95, R * .3, 0, 0, 6.283); bx.fill();
+      bx.fillStyle = '#fff'; bx.strokeStyle = 'rgba(96,136,206,.45)'; bx.lineWidth = .8;
+      for (const extra of [false, true]) {
+        const alfa = extra ? Math.min(1, energia * 1.6) : 1;
+        if (alfa < .02) continue;
+        bx.globalAlpha = alfa;
+        bx.beginPath();
+        for (const g of granos) {
+          if (g.extra !== extra) continue;
+          const x = g.x * R, y = g.y * R, q = Math.max(1.3, g.r * R);
+          bx.moveTo(x + q, y); bx.arc(x, y, q, 0, 6.283);
+        }
+        bx.fill(); bx.stroke();
+      }
+      bx.globalAlpha = 1;
+    }
+
+    function agitar() {
+      sonidoGlobo();
+      if (energia < .1) for (const g of granos) if (g.extra) {
+        const a = azar(0, 6.28), q = Math.sqrt(Math.random()) * .92;
+        g.x = Math.cos(a) * q; g.y = Math.sin(a) * q; g.vx = g.vy = 0;
+      }
+      energia = Math.min(1.5, energia + 1.15);
+      sentido = -sentido;
+      tormenta = 1;
+      if (!pocoMovimiento) {
+        bola.getAnimations().forEach(a => a.cancel());
+        const s = sentido;
+        bola.animate([
+          { transform: 'none' },
+          { transform: `translate(${-16 * s}px,-8px) rotate(${-13 * s}deg)`, offset: .12 },
+          { transform: `translate(${18 * s}px,-14px) rotate(${14 * s}deg)`, offset: .28 },
+          { transform: `translate(${-14 * s}px,-10px) rotate(${-10 * s}deg)`, offset: .44 },
+          { transform: `translate(${10 * s}px,-5px) rotate(${7 * s}deg)`, offset: .6 },
+          { transform: `translate(${-4 * s}px,0) rotate(${-3 * s}deg)`, offset: .78 },
+          { transform: `rotate(${1.2 * s}deg)`, offset: .9 },
+          { transform: 'none' }
+        ], { duration: 1150, easing: 'ease-in-out' });
+      }
+      if (navigator.vibrate) navigator.vibrate(25);
+      iFrase = (iFrase + 1) % frasesBola.length;
+      $('#fraseBola').textContent = frasesBola[iFrase];
+    }
+    bola.addEventListener('click', agitar);
+    $('#agitar').addEventListener('click', agitar);
+    new IntersectionObserver(([e]) => { bolaVisible = e.isIntersecting; }).observe(bola);
+
+    /* ───────── Bucle único de animación ───────── */
+    let antes = performance.now();
+    function cuadro(ahora) {
+      const dt = Math.min(.05, Math.max(0, (ahora - antes) / 1000)), t = ahora / 1000;
+      antes = ahora;
+      if (!pocoMovimiento) pintarCielo(t, dt);
+      if (bolaVisible && R) { pasoBola(t, dt); pintarBola(); }
+      pasoGlobos(t, dt);
+      pasoDestellos(ahora, dt);
+      requestAnimationFrame(cuadro);
+    }
+
+    function medir() { medirCielo(); medirDestellos(); medirBola(); }
+    let espera;
+    addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(medir, 150); });
+
+    /* ───────── Globos de deseos ───────── */
+    const URL_GLOBO = 'https://i.pinimg.com/736x/e6/85/bc/e685bc9233e63a129bb8941d7b09be5a.jpg';
+    const tintes = [
+      ['#b9d2ff', '#4f7fe0'],
+      ['#c4f0d8', '#3fae86'],
+      ['#dccfff', '#8f74dc'],
+      ['#c6efff', '#42aedb'],
+      ['linear-gradient(160deg, #c6efff, #dccfff)', '#7391e4'],
+      ['linear-gradient(160deg, #c4f0d8, #b9d2ff)', '#3f9fc0']
+    ];
+    const copo = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-5V5M-4.3-2.5 4.3 2.5M-4.3 2.5 4.3-2.5"/>`;
+    const destello = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-6 1.5-1.5 6 0 1.5 1.5 0 6-1.5 1.5-6 0-1.5-1.5z"/>`;
+    const luces = [[13, 79], [25, 86], [38, 90], [51, 91], [64, 89.5], [76, 85], [88, 78]]
+      .map(([x, y], i) => `<circle class="luz" cx="${x}" cy="${y + 3}" r="2.7" fill="${['#6f9dff', '#6fdcae', '#b196f5', '#7fdcff'][i % 4]}" stroke="#fff" stroke-width=".7"/>`).join('');
+    const ADORNO = `<svg class="adorno" viewBox="0 0 100 108">
+        <g stroke="#fff" stroke-width="1.5" stroke-linecap="round">${copo(50, 11, 1.1)}${copo(70, 17, .8)}${copo(84, 31, .7)}${copo(16, 34, .7)}</g>
+        <path d="M2 68Q50 112 98 68L98 108H2z" fill="var(--cinta)" opacity=".28"/>
+        <path d="M2 68Q50 112 98 68" fill="none" stroke="var(--cinta)" stroke-width="1.6"/>${luces}</svg>`;
+    const BRILLOS = `<svg class="brillos" viewBox="0 0 118 118">${destello(8, 24, 1)}${destello(109, 40, 1.2)}${destello(103, 13, .7)}${destello(6, 78, .7)}</svg>`;
+    const MONO = `<svg class="mono" viewBox="0 0 80 62" fill="var(--cinta)">
+        <path d="M40 20C36 34 45 42 40 62" fill="none" stroke="#fff" stroke-width="1.8"/>
+        <g fill="none" stroke="var(--cinta)" stroke-width="3.4" stroke-linecap="round"><path d="M36 20C24 28 32 36 21 42S22 52 14 56"/><path d="M44 20C56 28 48 36 59 42S58 52 66 56"/></g>
+        <path d="M40 15C28-2 8-1 9 14S28 31 40 17zM40 15C52-2 72-1 71 14S52 31 40 17z"/>
+        <path d="M34 15C27 8 18 7 17 13S27 21 34 16zM46 15C53 8 62 7 63 13S53 21 46 16z" fill="#fff" opacity=".4"/>
+        <rect x="33.5" y="8.5" width="13" height="14" rx="5"/><rect x="36" y="10.5" width="4" height="6" rx="2" fill="#fff" opacity=".6"/></svg>`;
+    let deseos = [], iTinte = 0;
+
+    try {
+      const leidos = JSON.parse(localStorage.getItem('deseos'));
+      if (Array.isArray(leidos)) deseos = leidos.filter(d => typeof d === 'string' && d).slice(-9);
+    } catch (e) { /* sin almacenamiento */ }
+
+    function mostrarDeseos() {
+      const n = deseos.length, listos = n >= 3, b = $('#abrirSorpresa');
+      $$('.estrella').forEach((e, i) => e.classList.toggle('llena', i < n));
+      $('#cuenta').textContent = listos ? 'Tus deseos ya están en el cielo' : `${n} de 3 deseos`;
+      b.disabled = !listos;
+      b.textContent = listos ? 'Abrir la sorpresa' : 'Sorpresa cerrada';
+      if (!listos) b.classList.remove('lista-ya');
+      $('#guardados').hidden = !n;
+      $('#guardados ul').replaceChildren(...deseos.map(d => {
+        const li = document.createElement('li');
+        li.textContent = d;
+        return li;
+      }));
+    }
+    function guardarDeseos() {
+      try { localStorage.setItem('deseos', JSON.stringify(deseos)); } catch (e) { /* sin almacenamiento */ }
+      mostrarDeseos();
+    }
+    $('#borrarDeseos').addEventListener('click', () => {
+      deseos = [];
+      guardarDeseos();
+      $('#deseo').focus({ preventScroll: true });
+      aviso('El cielo quedó listo para nuevos deseos');
     });
-  };
+    mostrarDeseos();
 
-  // Algunos celulares exigen tocar el video la primera vez.
-  function sonar() {
-    if (!ytListo) return;
-    if (yt.getVideoData && yt.getVideoData().video_id === pistas[iPista].id) yt.playVideo();
-    else yt.loadVideoById(pistas[iPista].id);
-    clearTimeout(avisoToque);
-    avisoToque = setTimeout(() => {
-      if (!panel.hidden && $('#musica').getAttribute('aria-pressed') !== 'true') aviso('Toca el video para que empiece la música');
-    }, 4000);
-  }
-  function cambiarPista(paso) {
-    iPista = (iPista + paso + pistas.length) % pistas.length;
+    const precarga = new Image(); precarga.referrerPolicy = 'no-referrer'; precarga.src = URL_GLOBO;
+
+    function lanzarGlobo(texto) {
+      const cielo = $('#globos');
+      if (cielo.children.length >= 8) cielo.firstChild.remove();
+
+      const g = document.createElement('div');
+      g.className = 'globo';
+      const [tinte, cinta] = tintes[iTinte++ % tintes.length];
+      g.style.setProperty('--tinte', tinte);
+      g.style.setProperty('--cinta', cinta);
+      g.innerHTML = `<div class="vaiven"><div class="forma">${ADORNO}</div>${BRILLOS}${MONO}<div class="texto"></div></div>`;
+      const img = document.createElement('img');
+      img.alt = ''; img.draggable = false; img.referrerPolicy = 'no-referrer';
+      img.onerror = () => imgFail(img);
+      img.src = URL_GLOBO;
+      $('.forma', g).prepend(img);
+      $('.texto', g).textContent = texto;
+      cielo.append(g);
+
+      const ancho = g.offsetWidth, alto = g.offsetHeight;
+      const globo = {
+        el: g, ancho, alto, x: azar(48, Math.max(48, innerWidth - ancho - 48)),
+        y: pocoMovimiento ? innerHeight * .3 : innerHeight, vx: 0, vy: 0, f: azar(0, 6.28), vida: 0, dedo: null
+      };
+      enElAire.push(globo);
+      moverGlobo(globo);
+      hacerArrastrable($('.forma', g), globo);
+    }
+
+    const enElAire = [];
+    function moverGlobo(b) {
+      const giro = Math.max(-16, Math.min(16, b.vx * .035));
+      b.el.style.transform = `translate3d(${b.x}px, ${b.y}px, 0) rotate(${giro}deg)`;
+    }
+    function pasoGlobos(t, dt) {
+      for (let i = enElAire.length - 1; i >= 0; i--) {
+        const b = enElAire[i];
+        if (!b.el.isConnected) { enElAire.splice(i, 1); continue; }
+        if (b.dedo) { b.vx *= Math.exp(-dt * 8); b.vy *= Math.exp(-dt * 8); moverGlobo(b); continue; }
+        b.vida += dt;
+        const subida = pocoMovimiento ? 0 : -(innerHeight + b.alto) / 9.5;
+        const deriva = pocoMovimiento ? 0 : Math.sin(t * .9 + b.f) * 14;
+        const k = 1 - Math.exp(-dt * 1.7);
+        b.vx += (deriva - b.vx) * k;
+        b.vy += (subida - b.vy) * k;
+        b.x += b.vx * dt; b.y += b.vy * dt;
+        const tope = Math.max(0, innerWidth - b.ancho);
+        if (b.x < 0) { b.x = 0; b.vx = Math.abs(b.vx) * .5; }
+        if (b.x > tope) { b.x = tope; b.vx = -Math.abs(b.vx) * .5; }
+        if (b.y > innerHeight) { b.y = innerHeight; b.vy = 0; }
+        if (b.y < -b.alto - 30 || (pocoMovimiento && b.vida > 7)) { b.el.remove(); enElAire.splice(i, 1); continue; }
+        moverGlobo(b);
+      }
+    }
+
+    function hacerArrastrable(forma, b) {
+      forma.addEventListener('pointerdown', e => {
+        if (b.dedo || e.button) return;
+        e.stopPropagation();
+        forma.setPointerCapture(e.pointerId);
+        b.dedo = { id: e.pointerId, dx: e.clientX - b.x, dy: e.clientY - b.y, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: e.timeStamp, movio: false };
+        b.vx = b.vy = 0;
+        b.el.classList.add('agarrado');
+      });
+      forma.addEventListener('pointermove', e => {
+        const d = b.dedo;
+        if (!d || d.id !== e.pointerId) return;
+        if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 8) d.movio = true;
+        const seg = Math.max(.008, (e.timeStamp - d.t) / 1000), lim = v => Math.max(-900, Math.min(900, v));
+        b.vx = b.vx * .5 + lim((e.clientX - d.x) / seg) * .5;
+        b.vy = b.vy * .5 + lim((e.clientY - d.y) / seg) * .5;
+        d.x = e.clientX; d.y = e.clientY; d.t = e.timeStamp;
+        b.x = Math.max(-b.ancho * .3, Math.min(innerWidth - b.ancho * .7, e.clientX - d.dx));
+        b.y = e.clientY - d.dy;
+        moverGlobo(b);
+      });
+      const soltar = e => {
+        const d = b.dedo;
+        if (!d || d.id !== e.pointerId) return;
+        e.stopPropagation();
+        b.dedo = null;
+        b.el.classList.remove('agarrado');
+        if (e.type !== 'pointerup' || d.movio) return;
+        const debajo = document.elementsFromPoint(e.clientX, e.clientY).find(n => !n.closest('#globos'));
+        const control = debajo && debajo.closest('button, a, input');
+        if (control) { control.focus({ preventScroll: true }); if (control.tagName !== 'INPUT') control.click(); return; }
+        b.vx = azar(120, 220) * (e.clientX < b.x + b.ancho / 2 ? 1 : -1);
+        b.vy = -260;
+        estallido(e.clientX, e.clientY, 8);
+      };
+      forma.addEventListener('pointerup', soltar);
+      forma.addEventListener('pointercancel', soltar);
+    }
+
+    function pedirDeseo(texto) {
+      lanzarGlobo(texto);
+      const antes = deseos.length;
+      deseos = [...deseos, texto].slice(-9);
+      guardarDeseos();
+      if (deseos.length < 3 || antes >= 3) aviso('Tu deseo va subiendo');
+      else {
+        const b = $('#abrirSorpresa');
+        b.classList.add('lista-ya');
+        const r = b.getBoundingClientRect();
+        estallido(r.left + r.width / 2, r.top + r.height / 2, 24);
+        aviso('Se abrió una sorpresa');
+      }
+    }
+
+    $('#formDeseo').addEventListener('submit', e => {
+      e.preventDefault();
+      const campo = $('#deseo'), texto = campo.value.trim();
+      if (!texto) { aviso('Escribe un deseo o elige uno de abajo'); campo.focus(); return; }
+      campo.value = '';
+      campo.blur();
+      pedirDeseo(texto);
+    });
+    $$('#rapidos button').forEach(b => b.addEventListener('click', () => pedirDeseo(b.textContent)));
+
+    /* ───────── Tarjetas ───────── */
+    const carril = $('#carril'), cartas = $$('.carta'), puntos = $$('#puntos button');
+    cartas.forEach((c, i) => c.addEventListener('click', () => {
+      const abre = c.getAttribute('aria-pressed') !== 'true';
+      c.setAttribute('aria-pressed', abre);
+      sonidoCarta(i, abre);
+      if (pocoMovimiento) return;
+      c.classList.remove('volteando'); void c.offsetWidth;
+      c.classList.add('volteando');
+      clearTimeout(c.reposo);
+      c.reposo = setTimeout(() => c.classList.remove('volteando'), 1100);
+      c.animate([{ transform: 'none' }, { transform: 'translateY(-12px) scale(1.05)', offset: .4 }, { transform: 'none' }], { duration: 800, easing: 'ease-in-out' });
+      setTimeout(() => bordeDeChispas(c, abre ? 26 : 12), 260);
+    }));
+    function bordeDeChispas(c, n) {
+      const r = c.getBoundingClientRect(), mx = r.left + r.width / 2, my = r.top + r.height / 2;
+      for (let i = 0; i < n; i++) {
+        const a = i / n * 6.283 + azar(-.1, .1), co = Math.cos(a), se = Math.sin(a);
+        const k = Math.min(r.width / 2 / Math.abs(co || .001), r.height / 2 / Math.abs(se || .001));
+        chispa(mx + co * k, my + se * k, { vx: co * azar(30, 90), vy: se * azar(30, 90) - 25, g: 60, r: azar(5, 10) });
+      }
+    }
+    const centrar = c => carril.scrollTo({ left: c.offsetLeft - carril.offsetLeft - (carril.clientWidth - c.offsetWidth) / 2, behavior: pocoMovimiento ? 'auto' : 'smooth' });
+    puntos.forEach((p, i) => p.addEventListener('click', () => centrar(cartas[i])));
+    const vigiaCartas = new IntersectionObserver(entradas => entradas.forEach(e => {
+      if (!e.isIntersecting) return;
+      const i = cartas.indexOf(e.target);
+      puntos.forEach((p, j) => j === i ? p.setAttribute('aria-current', 'true') : p.removeAttribute('aria-current'));
+    }), { root: carril, threshold: .7 });
+    cartas.forEach(c => vigiaCartas.observe(c));
+
+    /* ───────── Ventanas ───────── */
+    let abierta = null, volverA = null;
+    function abrir(v) {
+      volverA = document.activeElement;
+      abierta = v;
+      v.hidden = false;
+      v.scrollTop = 0;
+      $('#pagina').inert = true;
+      $('#globos').classList.add('quieto');
+      document.documentElement.style.overflow = 'hidden';
+    }
+    function cerrar() {
+      if (!abierta) return;
+      clearTimeout(reloj);
+      pararDibujo();
+      lluviaHasta = 0;
+      abierta.hidden = true;
+      abierta = null;
+      $('#pagina').inert = false;
+      $('#globos').classList.remove('quieto');
+      document.documentElement.style.overflow = '';
+      if (volverA) volverA.focus({ preventScroll: true });
+    }
+    $$('[data-cerrar]').forEach(b => b.addEventListener('click', cerrar));
+    addEventListener('keydown', e => {
+      if (!abierta) return;
+      if (e.key === 'Escape') { cerrar(); return; }
+      if (e.key !== 'Tab') return;
+      const focos = $$('button', abierta).filter(b => b.offsetParent);
+      if (!focos.length) return;
+      const primero = focos[0], ultimo = focos[focos.length - 1];
+      if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus(); }
+      else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus(); }
+    });
+
+    $('#abrirSorpresa').addEventListener('click', e => {
+      e.currentTarget.classList.remove('lista-ya');
+      abrir($('#sorpresa'));
+      $('#sorpresa [data-cerrar]').focus({ preventScroll: true });
+      lluviaHasta = performance.now() + 3500;
+    });
+
+    $('#secreta').addEventListener('click', e => {
+      const r = e.currentTarget.getBoundingClientRect();
+      abrir($('#escondido'));
+      estallido(r.left + r.width / 2, r.top + r.height / 2, 22);
+      $('#escondido [data-cerrar]').focus({ preventScroll: true });
+    });
+
+    /* ───────── Dibujo con ecuaciones (Cinnamoroll) ───────── */
+    const lienzoD = $('#plano'), gd = lienzoD.getContext('2d');
+    const muestrea = (fn, a, b, n = 160) => Array.from({ length: n + 1 }, (_, i) => fn(a + (b - a) * i / n));
+    function ellipsePts(cx, cy, rx, ry, rotDeg = 0, steps = 140) {
+      const q = rotDeg * Math.PI / 180, co = Math.cos(q), se = Math.sin(q);
+      return muestrea(t => {
+        const x = rx * Math.cos(t), y = ry * Math.sin(t);
+        return [cx + x * co - y * se, cy + x * se + y * co];
+      }, 0, Math.PI * 2, steps);
+    }
+    const DOSPI = Math.PI * 2;
+    const partes = [
+      { n: 'Oreja izquierda', e: '(x = -3.1 + R(-22°)(2.35cos t, 0.9sin t))', b: '#9fd8ff', f: '#ffffff',
+        p: ellipsePts(-3.05, 0.35, 2.35, 0.9, -22) },
+      { n: 'Oreja derecha', e: '(x = 3.1 + R(22°)(2.35cos t, 0.9sin t))', b: '#9fd8ff', f: '#ffffff',
+        p: ellipsePts(3.05, 0.35, 2.35, 0.9, 22) },
+      { n: 'Cabeza', e: '(x/2.25)² + (y/1.58)² = 1', b: '#9fd8ff', f: '#ffffff',
+        p: ellipsePts(0, 0.05, 2.25, 1.58, 0) },
+      { n: 'Mejilla izquierda', e: '((x + 1.35)/0.38)² + ((y − 0.38)/0.22)² = 1', b: '#f9a8d4', f: 'rgba(255, 200, 221, 0.92)',
+        p: ellipsePts(-1.35, 0.38, 0.38, 0.22) },
+      { n: 'Mejilla derecha', e: '((x − 1.35)/0.38)² + ((y − 0.38)/0.22)² = 1', b: '#f9a8d4', f: 'rgba(255, 200, 221, 0.92)',
+        p: ellipsePts(1.35, 0.38, 0.38, 0.22) },
+      { n: 'Ojito izquierdo', e: '((x + 0.92)/0.21)² + ((y − 0.02)/0.27)² = 1', b: '#38bdf8', f: '#4ea8de',
+        p: ellipsePts(-0.92, 0.02, 0.21, 0.27) },
+      { n: 'Ojito derecho', e: '((x − 0.92)/0.21)² + ((y − 0.02)/0.27)² = 1', b: '#38bdf8', f: '#4ea8de',
+        p: ellipsePts(0.92, 0.02, 0.21, 0.27) },
+      { n: 'Brillo ojo izquierdo', e: '(x + 0.98)² + (y + 0.07)² = 0.07²', b: '#ffffff', f: '#ffffff',
+        p: ellipsePts(-0.98, -0.07, 0.07, 0.07, 0, 50) },
+      { n: 'Brillo ojo derecho', e: '(x − 0.86)² + (y + 0.07)² = 0.07²', b: '#ffffff', f: '#ffffff',
+        p: ellipsePts(0.86, -0.07, 0.07, 0.07, 0, 50) },
+      { n: 'Boquita', e: 'y = 0.25 + 0.17·|sin(π·x / 0.42)|', b: '#4ea8de', f: null,
+        p: muestrea(u => [u * 0.42, 0.25 + Math.abs(Math.sin(u * Math.PI)) * 0.17], -1, 1, 100) },
+      { n: 'Estrellita dorada', e: 'r(t) = 0.28 + 0.14·cos(5t)', b: '#fde68a', f: '#fde68a',
+        p: muestrea(t => {
+          const q = 0.28 + 0.14 * Math.cos(5 * t), a = t - Math.PI / 2;
+          return [2.65 + q * Math.cos(a), -1.65 + q * Math.sin(a)];
+        }, 0, DOSPI, 200) }
+    ];
+    for (const q of partes) {
+      let largo = 0;
+      for (let i = 1; i < q.p.length; i++) largo += Math.hypot(q.p[i][0] - q.p[i - 1][0], q.p[i][1] - q.p[i - 1][1]);
+      q.dura = Math.max(.4, Math.min(1.7, largo * .17));
+    }
+
+    let cuadroD = 0, antesD = 0, iParte = 0, avanceD = 0, ejes = true, relleno = true;
+
+    function rotular() {
+      const q = partes[iParte];
+      $('#parteNombre').textContent = q ? q.n : 'Dibujo completo';
+      $('#parteEcuacion').textContent = q ? q.e : `${partes.length} curvas paramétricas`;
+    }
+    function pintarDibujo() {
+      const w = lienzoD.clientWidth, h = lienzoD.clientHeight, d = dpr();
+      if (!w) return;
+      if (lienzoD.width !== Math.round(w * d) || lienzoD.height !== Math.round(h * d)) { lienzoD.width = Math.round(w * d); lienzoD.height = Math.round(h * d); }
+      const k = Math.min(w / 12.2, h / 6.2), X = x => w / 2 + x * k, Y = y => h / 2 + y * k;
+      gd.setTransform(d, 0, 0, d, 0, 0);
+      gd.clearRect(0, 0, w, h);
+      if (ejes) {
+        gd.lineWidth = 1; gd.strokeStyle = 'rgba(159,200,255,.11)'; gd.beginPath();
+        for (let i = -6; i <= 6; i++) { gd.moveTo(X(i), 0); gd.lineTo(X(i), h); gd.moveTo(0, Y(i)); gd.lineTo(w, Y(i)); }
+        gd.stroke();
+        gd.strokeStyle = 'rgba(190,218,255,.5)'; gd.lineWidth = 1.3; gd.beginPath();
+        gd.moveTo(X(0), 0); gd.lineTo(X(0), h); gd.moveTo(0, Y(0)); gd.lineTo(w, Y(0)); gd.stroke();
+        gd.fillStyle = 'rgba(211,226,251,.75)'; gd.font = '600 11px Quicksand, sans-serif';
+        for (let i = -5; i <= 5; i++) if (i) { gd.fillText(i, X(i) + 3, Y(0) + 13); if (Math.abs(i) <= 3) gd.fillText(i, X(0) + 4, Y(i) - 4); }
+        gd.font = 'italic 15px Georgia, serif';
+        gd.fillText('x', w - 14, Y(0) - 7); gd.fillText('y', X(0) + 8, 14);
+      }
+      gd.lineJoin = gd.lineCap = 'round';
+      let punta = null;
+      for (let j = 0; j <= iParte && j < partes.length; j++) {
+        const q = partes[j], lista = j < iParte, n = lista ? q.p.length : Math.max(1, Math.floor(avanceD * (q.p.length - 1)) + 1);
+        gd.beginPath();
+        for (let i = 0; i < n; i++) gd.lineTo(X(q.p[i][0]), Y(q.p[i][1]));
+        if (lista && q.f) { gd.closePath(); if (relleno) { gd.fillStyle = q.f; gd.fill(); } }
+        gd.strokeStyle = q.b; gd.lineWidth = Math.max(1.8, k * .055); gd.stroke();
+        if (!lista) punta = q.p[n - 1];
+      }
+      if (punta) {
+        gd.save();
+        gd.fillStyle = '#fde68a'; gd.shadowColor = '#fde68a'; gd.shadowBlur = 18 * d;
+        gd.beginPath(); gd.arc(X(punta[0]), Y(punta[1]), 5, 0, DOSPI); gd.fill(); gd.fill();
+        gd.restore();
+      }
+    }
+    function pasoDibujo(ahora) {
+      avanceD += Math.min(.05, Math.max(0, (ahora - antesD) / 1000)) / partes[iParte].dura;
+      antesD = ahora;
+      if (avanceD >= 1) {
+        avanceD = 0; iParte++;
+        const nota = [523, 587, 659, 784, 880][iParte % 5] * (iParte > 5 ? 2 : 1);
+        conSonido(() => campanita(nota, 0, .5, .05));
+        rotular();
+      }
+      pintarDibujo();
+      cuadroD = iParte < partes.length ? requestAnimationFrame(pasoDibujo) : 0;
+    }
+    function pararDibujo() { cancelAnimationFrame(cuadroD); cuadroD = 0; }
+    function empezarDibujo() {
+      pararDibujo();
+      iParte = pocoMovimiento ? partes.length : 0;
+      avanceD = 0; antesD = performance.now();
+      rotular(); pintarDibujo();
+      if (!pocoMovimiento) cuadroD = requestAnimationFrame(pasoDibujo);
+    }
+    $('#verDibujo').addEventListener('click', () => {
+      cerrar();
+      abrir($('#dibujo'));
+      $('#redibujar').focus({ preventScroll: true });
+      empezarDibujo();
+    });
+    $('#redibujar').addEventListener('click', empezarDibujo);
+    $('#verEjes').addEventListener('click', e => { ejes = !ejes; e.currentTarget.setAttribute('aria-pressed', ejes); pintarDibujo(); });
+    $('#verRelleno').addEventListener('click', e => { relleno = !relleno; e.currentTarget.setAttribute('aria-pressed', relleno); pintarDibujo(); });
+    addEventListener('resize', () => { if (abierta === $('#dibujo')) pintarDibujo(); });
+
+    /* ───────── Secuencia del abrazo ───────── */
+    let reloj, toma = 0;
+    function irAToma(n) {
+      clearTimeout(reloj);
+      toma = n;
+      const fin = n === 3;
+      $('#tomas').hidden = fin;
+      $('#gracias').hidden = !fin;
+      $('#toma1').classList.toggle('activa', n === 1 || n === 2);
+      $('#toma2').classList.toggle('activa', n === 2);
+      if (n === 1) { $('#textoToma').textContent = 'Alguien viene hacia ti…'; lluviaHasta = performance.now() + 9000; }
+      if (n === 2) $('#textoToma').textContent = 'Un abrazo suavecito, sin apuro';
+      if (fin) { $('#textoGracias').focus({ preventScroll: true }); estallido(innerWidth / 2, innerHeight * .4, 26); }
+      else reloj = setTimeout(() => irAToma(n + 1), n === 1 ? 4600 : 5400);
+    }
+    $('#darAbrazo').addEventListener('click', () => {
+      abrir($('#secuencia'));
+      irAToma(1);
+      $('#siguienteToma').focus({ preventScroll: true });
+    });
+    $('#siguienteToma').addEventListener('click', () => irAToma(toma + 1));
+    $('#otraVez').addEventListener('click', () => { irAToma(1); $('#siguienteToma').focus({ preventScroll: true }); });
+
+    /* ───────── Cajita musical (YouTube IFrame API) ───────── */
+    const pistas = [
+      { id: '19U_Bhb6-mE', titulo: 'Cinnamoroll Theme Song' },
+      { id: 'DAiWR7BKqxY', titulo: 'Neoki Yashi no Ki' },
+      { id: 'iK8FdLT45W4', titulo: 'Tokimeki Rainbow' },
+      { id: '7CE5ndBBhu0', titulo: 'Kimi Dake no Mahou' }
+    ];
+    const panel = $('#miniPlayer');
+    let iPista = 0, yt = null, ytListo = false, ytPedido = false, fallos = 0, avisoToque;
+
+    const marcarMusica = si => $('#musica').setAttribute('aria-pressed', si);
+    const mostrarTitulo = () => { $('#ytTitulo').textContent = pistas[iPista].titulo; };
+
+    function cargarYT() {
+      if (ytPedido) return;
+      ytPedido = true;
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      tag.onerror = () => { ytPedido = false; tag.remove(); aviso('No se pudo cargar la música. Revisa tu conexión'); };
+      document.head.append(tag);
+    }
+
+    window.onYouTubeIframeAPIReady = () => {
+      const opciones = { playsinline: 1, rel: 0 };
+      if (location.protocol.startsWith('http')) opciones.origin = location.origin;
+      yt = new YT.Player('ytFrame', {
+        videoId: pistas[iPista].id,
+        playerVars: opciones,
+        events: {
+          onReady() { ytListo = true; if (!panel.hidden) sonar(); },
+          onStateChange(e) {
+            if (e.data === YT.PlayerState.PLAYING) {
+              fallos = 0; clearTimeout(avisoToque); marcarMusica(true);
+              if (panel.hidden) yt.pauseVideo();
+            }
+            if (e.data === YT.PlayerState.PAUSED) marcarMusica(false);
+            if (e.data === YT.PlayerState.ENDED) cambiarPista(1);
+          },
+          onError() {
+            clearTimeout(avisoToque);
+            marcarMusica(false);
+            if (++fallos < pistas.length) cambiarPista(1);
+            else aviso('YouTube no permitió reproducir las canciones aquí');
+          }
+        }
+      });
+    };
+
+    function sonar() {
+      if (!ytListo) return;
+      if (yt.getVideoData && yt.getVideoData().video_id === pistas[iPista].id) yt.playVideo();
+      else yt.loadVideoById(pistas[iPista].id);
+      clearTimeout(avisoToque);
+      avisoToque = setTimeout(() => {
+        if (!panel.hidden && $('#musica').getAttribute('aria-pressed') !== 'true') aviso('Toca el video para que empiece la música');
+      }, 4000);
+    }
+    function cambiarPista(paso) {
+      iPista = (iPista + paso + pistas.length) % pistas.length;
+      mostrarTitulo();
+      sonar();
+    }
+
+    $('#musica').addEventListener('click', () => {
+      panel.hidden = !panel.hidden;
+      $('#musica').setAttribute('aria-expanded', !panel.hidden);
+      if (!panel.hidden) { fallos = 0; cargarYT(); sonar(); return; }
+      clearTimeout(avisoToque);
+      if (ytListo) yt.pauseVideo();
+      marcarMusica(false);
+    });
+    $('#ytPrev').addEventListener('click', () => { fallos = 0; cambiarPista(-1); });
+    $('#ytNext').addEventListener('click', () => { fallos = 0; cambiarPista(1); });
     mostrarTitulo();
-    sonar();
-  }
 
-  $('#musica').addEventListener('click', () => {
-    panel.hidden = !panel.hidden;
-    $('#musica').setAttribute('aria-expanded', !panel.hidden);
-    if (!panel.hidden) { fallos = 0; cargarYT(); sonar(); return; }
-    clearTimeout(avisoToque);
-    if (ytListo) yt.pauseVideo();
-    marcarMusica(false);
-  });
-  $('#ytPrev').addEventListener('click', () => { fallos = 0; cambiarPista(-1); });
-  $('#ytNext').addEventListener('click', () => { fallos = 0; cambiarPista(1); });
-  mostrarTitulo();
+    /* ───────── Entrada de escenas e inicio ───────── */
+    const vigia = new IntersectionObserver(entradas => entradas.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('visible'); vigia.unobserve(e.target); }
+    }), { threshold: .12 });
+    $$('.entra').forEach(e => vigia.observe(e));
 
-  /* ───────── Entrada de escenas e inicio ───────── */
-  const vigia = new IntersectionObserver(entradas => entradas.forEach(e => {
-    if (e.isIntersecting) { e.target.classList.add('visible'); vigia.unobserve(e.target); }
-  }), { threshold: .12 });
-  // Las escenas esperan a que termine la intro para hacer su entrada.
-  const mostrarEscenas = () => $$('.entra').forEach(e => vigia.observe(e));
-  if (document.documentElement.classList.contains('intro')) addEventListener('finintro', mostrarEscenas, { once: true });
-  else mostrarEscenas();
-
-  let guardado = null;
-  try { guardado = localStorage.getItem('atmosfera'); } catch (e) { /* sin almacenamiento */ }
-  medir();
-  ponerTema(guardado || 'noche');
-  addEventListener('load', medir);
-  requestAnimationFrame(cuadro);
-})();
-</script>
+    let guardado = null;
+    try { guardado = localStorage.getItem('atmosfera'); } catch (e) { /* sin almacenamiento */ }
+    medir();
+    ponerTema(guardado || 'noche');
+    addEventListener('load', medir);
+    requestAnimationFrame(cuadro);
+  })();
+  </script>
+</body>
+</html>
