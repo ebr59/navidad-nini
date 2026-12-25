@@ -8,7 +8,8 @@
   const NOMBRE = 'Nini';
   const GUIÑO  = '';
 
-  const $  = (s, r = document) => r.querySelector(s); const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const $  = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const azar = (a, b) => a + Math.random() * (b - a);
   const elige = lista => lista[Math.floor(Math.random() * lista.length)];
   const pocoMovimiento = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -39,8 +40,11 @@
     tema = temas[nombre];
     document.documentElement.dataset.theme = nombre;
     $('meta[name="theme-color"]').content = tema.barra;
-    $$('[data-tema]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tema === nombre)); try { localStorage.setItem('atmosfera', nombre); } catch (e) { /* sin almacenamiento */ } if (pocoMovimiento) pintarCielo(0); } $$
-('[data-tema]').forEach(b => b.addEventListener('click', () => ponerTema(b.dataset.tema)));
+    $$('[data-tema]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tema === nombre));
+    try { localStorage.setItem('atmosfera', nombre); } catch (e) { /* sin almacenamiento */ }
+    if (pocoMovimiento) pintarCielo(0);
+  }
+  $$('[data-tema]').forEach(b => b.addEventListener('click', () => ponerTema(b.dataset.tema)));
 
   /* ───────── Cielo: nieve y estrellas ───────── */
   const lienzo = $('#nieve'), cx = lienzo.getContext('2d');
@@ -120,4 +124,737 @@
       dx.lineWidth = 2; dx.lineCap = 'round'; dx.beginPath();
       for (let i = 0; i < 3; i++) {
         const a = p.giro + i * Math.PI / 3, c = Math.cos(a) * p.r, s = Math.sin(a) * p.r;
-        dx.moveTo(p.
+        dx.moveTo(p.x - c, p.y - s); dx.lineTo(p.x + c, p.y + s);
+      }
+      dx.stroke();
+    } else {
+      dx.beginPath();
+      for (const [ox, oy, q] of [[-.8, .15, .55], [0, -.2, .8], [.85, .15, .5]]) {
+        dx.moveTo(p.x + ox * p.r + q * p.r, p.y + oy * p.r);
+        dx.arc(p.x + ox * p.r, p.y + oy * p.r, q * p.r, 0, 6.283);
+      }
+      dx.fill();
+    }
+  }
+
+  let capaSucia = false;
+  function pasoDestellos(ahora, dt) {
+    if (ahora < lluviaHasta && Math.random() < dt * 22) {
+      chispa(azar(0, innerWidth), -15, { vx: azar(-18, 18), vy: azar(90, 170), g: 10, dura: azar(4, 6), r: azar(5, 11) });
+    }
+    if (!chispas.length && !capaSucia) return;
+    dx.clearRect(0, 0, innerWidth, innerHeight);
+    chispas = chispas.filter(p => (p.vida += dt) < p.dura && p.y < innerHeight + 30);
+    for (const p of chispas) {
+      p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.giro += p.vg * dt;
+      dibujarChispa(p);
+    }
+    dx.globalAlpha = 1;
+    capaSucia = chispas.length > 0;
+  }
+
+  // Solo cuenta como toque si el dedo casi no se movió: así el scroll no lanza destellos.
+  let toque = null;
+  addEventListener('pointerdown', e => { toque = { x: e.clientX, y: e.clientY }; }, { passive: true });
+  addEventListener('pointerup', e => {
+    if (!toque || Math.hypot(e.clientX - toque.x, e.clientY - toque.y) > 10) return;
+    if (e.target.closest && e.target.closest('button, a, input, label')) return;
+    estallido(e.clientX, e.clientY);
+  }, { passive: true });
+
+  /* ───────── Efectos de sonido ─────────
+     Se crean en el momento, sin archivos. VOLUMEN va de 0 (sin efectos) a 1. */
+  const VOLUMEN = .6;
+  let audio = null, salida, ruido;
+  function prepararAudio() {
+    const Clase = window.AudioContext || window.webkitAudioContext;
+    if (!Clase || !VOLUMEN) return false;
+    if (!audio) {
+      audio = new Clase();
+      salida = audio.createGain(); salida.gain.value = VOLUMEN; salida.connect(audio.destination);
+      ruido = audio.createBuffer(1, audio.sampleRate * 1.5, audio.sampleRate);
+      const datos = ruido.getChannelData(0);
+      for (let i = 0; i < datos.length; i++) datos[i] = Math.random() * 2 - 1;
+    }
+    if (audio.state !== 'running') Promise.resolve(audio.resume()).catch(() => {});
+    return true;
+  }
+  // Campanita: la nota y un armónico agudo que se apaga antes.
+  function campanita(nota, espera, dura, vol) {
+    const t0 = audio.currentTime + espera;
+    for (const [mult, v, d] of [[1, vol, dura], [2.76, vol * .22, dura * .45]]) {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = nota * mult;
+      g.gain.setValueAtTime(.0001, t0);
+      g.gain.exponentialRampToValueAtTime(v, t0 + .008);
+      g.gain.exponentialRampToValueAtTime(.0001, t0 + d);
+      o.connect(g).connect(salida);
+      o.start(t0); o.stop(t0 + d + .05);
+    }
+  }
+  // Soplido: ruido filtrado que barre de una frecuencia a otra.
+  function soplido(desde, hasta, dura, vol) {
+    const t0 = audio.currentTime, n = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+    n.buffer = ruido;
+    f.type = 'bandpass'; f.Q.value = .9;
+    f.frequency.setValueAtTime(desde, t0); f.frequency.exponentialRampToValueAtTime(hasta, t0 + dura);
+    g.gain.setValueAtTime(.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + dura * .35);
+    g.gain.exponentialRampToValueAtTime(.0001, t0 + dura);
+    n.connect(f).connect(g).connect(salida);
+    n.start(t0); n.stop(t0 + dura);
+  }
+  function conSonido(fn) { try { if (prepararAudio()) fn(); } catch (e) { /* sin sonido */ } }
+  const sonidoGlobo = () => conSonido(() => {
+    soplido(1400, 4200, .9, .16);
+    const escala = [1047, 1175, 1319, 1568, 1760, 2093, 2349];
+    for (let i = 0; i < 9; i++) campanita(elige(escala), .05 + i * .11 + azar(0, .05), azar(.6, 1), .13 * (1 - i * .08));
+  });
+  const ACORDES = [[523, 659, 784], [587, 740, 880], [659, 784, 1047]];   // uno por tarjeta
+  const sonidoCarta = (i, abre) => conSonido(() => {
+    soplido(abre ? 700 : 2200, abre ? 2600 : 800, .38, .3);
+    const notas = abre ? ACORDES[i] : ACORDES[i].slice(0, 2).reverse();
+    notas.forEach((n, j) => campanita(n, .2 + j * .085, .75, abre ? .17 : .11));
+  });
+
+  /* ───────── Todos los botones responden: sonido, rebote y destellos ─────────
+     El globo de nieve y las tarjetas quedan fuera porque ya tienen su propio efecto. */
+  const NOTAS_TEMA = { noche: [523, 784], alba: [659, 988], aurora: [740, 1109] };
+  function notasDe(b) {
+    if (b.dataset.tema) return NOTAS_TEMA[b.dataset.tema];
+    if (b.matches('[data-cerrar], #introSaltar, #borrarDeseos')) return [784, 587];
+    if (b.matches('#introComenzar, #abrirSorpresa, #darAbrazo, #secreta, #verDibujo')) return [659, 784, 988, 1319];
+    if (b.matches('#rapidos button, #formDeseo button')) return [587, 880, 1175];
+    return [784, 1047];
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('button, a.boton');
+    if (!b || b.disabled || b.matches('#bola, #agitar, .carta')) return;
+    const r = b.getBoundingClientRect(), teclado = !e.detail;
+    const x = teclado ? r.left + r.width / 2 : e.clientX, y = teclado ? r.top + r.height / 2 : e.clientY;
+    conSonido(() => notasDe(b).forEach((n, i) => campanita(n, i * .07, .5, .12)));
+    if (pocoMovimiento) return;
+    b.animate([{ scale: 1 }, { scale: .92, offset: .25 }, { scale: 1.06, offset: .6 }, { scale: 1 }], { duration: 380, easing: 'ease-out' });
+    for (let i = 0; i < 9; i++) chispa(x, y, { vx: azar(-110, 110), vy: azar(-150, 10), r: azar(4, 8), dura: azar(.5, .9) });
+  }, true);
+
+  /* ───────── Globo de nieve ───────── */
+  const bola = $('#bola'), cb = $('#nieveBola'), bx = cb.getContext('2d');
+  let R = 0, energia = 0, sentido = 1, granos = [], bolaVisible = false;
+  const frasesBola = [
+    'Que esta noche se sienta ligera.',
+    'Un paso a la vez también es avanzar.',
+    'Que nunca te falte algo bien heladito en estos días de sol.',
+    'Descansar también cuenta como plan.',
+    'Que mañana amanezca con buena luz.'
+  ];
+  if (GUIÑO) frasesBola.splice(1, 0, GUIÑO);
+  if (NOMBRE) $('#textoGracias').textContent = `Hice esto pensando en sacarte una sonrisa hoy, ${NOMBRE}. Gracias por estar aquí 🤍`;
+  let iFrase = -1;
+
+  function medirBola() {
+    const lado = cb.clientWidth;
+    if (!lado) return;
+    const d = dpr();
+    cb.width = cb.height = lado * d;
+    bx.setTransform(d, 0, 0, d, lado / 2 * d, lado / 2 * d);   // origen en el centro de la esfera
+    R = lado / 2;
+    if (!granos.length) granos = Array.from({ length: 550 }, (_, i) => {
+      const a = azar(0, 6.28), q = Math.sqrt(Math.random()) * .92;
+      return { x: Math.cos(a) * q, y: Math.sin(a) * q, vx: 0, vy: 0, r: azar(.008, .02), f: azar(0, 6.28), cae: azar(.1, .24), extra: i >= 130 };
+    });
+    pintarBola();
+  }
+
+  // Física en unidades del radio: remolino que se apaga, gravedad suave y borde curvo.
+  function pasoBola(t, dt) {
+    energia *= Math.exp(-dt * .62);
+    const rafaga = Math.min(1, energia * 1.6);
+    for (const g of granos) {
+      if (g.extra && rafaga < .02) continue;
+      const d = Math.hypot(g.x, g.y) || .001;
+      const tx = -g.y / d * sentido, ty = g.x / d * sentido;
+      const mx = tx * energia * 2.2 + Math.sin(t * 2.3 + g.f) * (.05 + energia * .7);
+      const my = ty * energia * 2.2 + g.cae + Math.cos(t * 2.9 + g.f * 2) * energia * .7;
+      const k = Math.min(1, dt * 4);
+      g.vx += (mx - g.vx) * k; g.vy += (my - g.vy) * k;
+      g.x += g.vx * dt; g.y += g.vy * dt;
+      const n = Math.hypot(g.x, g.y);
+      if (n > .95) {
+        g.x *= .95 / n; g.y *= .95 / n;
+        // Los copos posados vuelven a caer de a pocos para que siempre nieve un poco.
+        if (energia < .15 && g.y > .5 && Math.random() < dt * .16) {
+          g.x = azar(-.45, .45); g.y = -.88; g.vx = g.vy = 0;
+        }
+      }
+    }
+  }
+  function pintarBola() {
+    bx.clearRect(-R, -R, R * 2, R * 2);
+    // Montículo de nieve al fondo
+    bx.fillStyle = 'rgba(255,255,255,.94)';
+    bx.beginPath(); bx.ellipse(0, R * 1.02, R * .95, R * .3, 0, 0, 6.283); bx.fill();
+    bx.fillStyle = '#fff'; bx.strokeStyle = 'rgba(96,136,206,.45)'; bx.lineWidth = .8;
+    // Los 130 de siempre y, al agitar, la ráfaga que se desvanece sola. Un trazo por grupo: rápido en celular.
+    for (const extra of [false, true]) {
+      const alfa = extra ? Math.min(1, energia * 1.6) : 1;
+      if (alfa < .02) continue;
+      bx.globalAlpha = alfa;
+      bx.beginPath();
+      for (const g of granos) {
+        if (g.extra !== extra) continue;
+        const x = g.x * R, y = g.y * R, q = Math.max(1.3, g.r * R);
+        bx.moveTo(x + q, y); bx.arc(x, y, q, 0, 6.283);
+      }
+      bx.fill(); bx.stroke();
+    }
+    bx.globalAlpha = 1;
+  }
+
+  function agitar() {
+    sonidoGlobo();
+    if (energia < .1) for (const g of granos) if (g.extra) {
+      const a = azar(0, 6.28), q = Math.sqrt(Math.random()) * .92;
+      g.x = Math.cos(a) * q; g.y = Math.sin(a) * q; g.vx = g.vy = 0;
+    }
+    energia = Math.min(1.5, energia + 1.15);
+    sentido = -sentido;
+    tormenta = 1;
+    if (!pocoMovimiento) {
+      bola.getAnimations().forEach(a => a.cancel());
+      const s = sentido;
+      bola.animate([
+        { transform: 'none' },
+        { transform: `translate(${-16 * s}px,-8px) rotate(${-13 * s}deg)`, offset: .12 },
+        { transform: `translate(${18 * s}px,-14px) rotate(${14 * s}deg)`, offset: .28 },
+        { transform: `translate(${-14 * s}px,-10px) rotate(${-10 * s}deg)`, offset: .44 },
+        { transform: `translate(${10 * s}px,-5px) rotate(${7 * s}deg)`, offset: .6 },
+        { transform: `translate(${-4 * s}px,0) rotate(${-3 * s}deg)`, offset: .78 },
+        { transform: `rotate(${1.2 * s}deg)`, offset: .9 },
+        { transform: 'none' }
+      ], { duration: 1150, easing: 'ease-in-out' });
+    }
+    if (navigator.vibrate) navigator.vibrate(25);
+    iFrase = (iFrase + 1) % frasesBola.length;
+    $('#fraseBola').textContent = frasesBola[iFrase];
+  }
+  bola.addEventListener('click', agitar);
+  $('#agitar').addEventListener('click', agitar);
+  new IntersectionObserver(([e]) => { bolaVisible = e.isIntersecting; }).observe(bola);
+
+  /* ───────── Bucle único de animación ───────── */
+  let antes = performance.now();
+  function cuadro(ahora) {
+    const dt = Math.min(.05, Math.max(0, (ahora - antes) / 1000)), t = ahora / 1000;
+    antes = ahora;
+    if (!pocoMovimiento && !document.documentElement.classList.contains('intro')) pintarCielo(t, dt);
+    if (bolaVisible && R) { pasoBola(t, dt); pintarBola(); }
+    pasoGlobos(t, dt);
+    pasoDestellos(ahora, dt);
+    requestAnimationFrame(cuadro);
+  }
+
+  function medir() { medirCielo(); medirDestellos(); medirBola(); }
+  let espera;
+  addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(medir, 150); });
+
+  /* ───────── Globos de deseos ───────── */
+  const URL_GLOBO = 'https://i.pinimg.com/736x/e6/85/bc/e685bc9233e63a129bb8941d7b09be5a.jpg';
+  const tintes = [                                     // [globo, cinta]
+    ['#b9d2ff', '#4f7fe0'],                                             // azul
+    ['#c4f0d8', '#3fae86'],                                             // verde
+    ['#dccfff', '#8f74dc'],                                             // morado
+    ['#c6efff', '#42aedb'],                                             // celeste
+    ['linear-gradient(160deg, #c6efff, #dccfff)', '#7391e4'],           // celeste + morado
+    ['linear-gradient(160deg, #c4f0d8, #b9d2ff)', '#3f9fc0']            // verde + azul
+  ];
+  const copo = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-5V5M-4.3-2.5 4.3 2.5M-4.3 2.5 4.3-2.5"/>`;
+  const destello = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-6 1.5-1.5 6 0 1.5 1.5 0 6-1.5 1.5-6 0-1.5-1.5z"/>`;
+  const luces = [[13, 79], [25, 86], [38, 90], [51, 91], [64, 89.5], [76, 85], [88, 78]]
+    .map(([x, y], i) => `<circle class="luz" cx="${x}" cy="${y + 3}" r="2.7" fill="${['#6f9dff', '#6fdcae', '#b196f5', '#7fdcff'][i % 4]}" stroke="#fff" stroke-width=".7"/>`).join('');
+  const ADORNO = `<svg class="adorno" viewBox="0 0 100 108">
+      <g stroke="#fff" stroke-width="1.5" stroke-linecap="round">${copo(50, 11, 1.1)}${copo(70, 17, .8)}${copo(84, 31, .7)}${copo(16, 34, .7)}</g>
+      <path d="M2 68Q50 112 98 68L98 108H2z" fill="var(--cinta)" opacity=".28"/>
+      <path d="M2 68Q50 112 98 68" fill="none" stroke="var(--cinta)" stroke-width="1.6"/>${luces}</svg>`;
+  const BRILLOS = `<svg class="brillos" viewBox="0 0 118 118">${destello(8, 24, 1)}${destello(109, 40, 1.2)}${destello(103, 13, .7)}${destello(6, 78, .7)}</svg>`;
+  const MONO = `<svg class="mono" viewBox="0 0 80 62" fill="var(--cinta)">
+      <path d="M40 20C36 34 45 42 40 62" fill="none" stroke="#fff" stroke-width="1.8"/>
+      <g fill="none" stroke="var(--cinta)" stroke-width="3.4" stroke-linecap="round"><path d="M36 20C24 28 32 36 21 42S22 52 14 56"/><path d="M44 20C56 28 48 36 59 42S58 52 66 56"/></g>
+      <path d="M40 15C28-2 8-1 9 14S28 31 40 17zM40 15C52-2 72-1 71 14S52 31 40 17z"/>
+      <path d="M34 15C27 8 18 7 17 13S27 21 34 16zM46 15C53 8 62 7 63 13S53 21 46 16z" fill="#fff" opacity=".4"/>
+      <rect x="33.5" y="8.5" width="13" height="14" rx="5"/><rect x="36" y="10.5" width="4" height="6" rx="2" fill="#fff" opacity=".6"/></svg>`;
+  let deseos = [], iTinte = 0;
+
+  // Los deseos se guardan solo en este navegador, para que sigan aquí en la próxima visita.
+  try {
+    const leidos = JSON.parse(localStorage.getItem('deseos'));
+    if (Array.isArray(leidos)) deseos = leidos.filter(d => typeof d === 'string' && d).slice(-9);
+  } catch (e) { /* sin almacenamiento */ }
+
+  function mostrarDeseos() {
+    const n = deseos.length, listos = n >= 3, b = $('#abrirSorpresa');
+    $$('.estrella').forEach((e, i) => e.classList.toggle('llena', i < n));
+    $('#cuenta').textContent = listos ? 'Tus deseos ya están en el cielo' : `${n} de 3 deseos`;
+    b.disabled = !listos;
+    b.textContent = listos ? 'Abrir la sorpresa' : 'Sorpresa cerrada';
+    if (!listos) b.classList.remove('lista-ya');
+    $('#guardados').hidden = !n;
+    $('#guardados ul').replaceChildren(...deseos.map(d => {
+      const li = document.createElement('li');
+      li.textContent = d;
+      return li;
+    }));
+  }
+  function guardarDeseos() {
+    try { localStorage.setItem('deseos', JSON.stringify(deseos)); } catch (e) { /* sin almacenamiento */ }
+    mostrarDeseos();
+  }
+  $('#borrarDeseos').addEventListener('click', () => {
+    deseos = [];
+    guardarDeseos();
+    $('#deseo').focus({ preventScroll: true });
+    aviso('El cielo quedó listo para nuevos deseos');
+  });
+  mostrarDeseos();
+
+  const precarga = new Image(); precarga.referrerPolicy = 'no-referrer'; precarga.src = URL_GLOBO;
+
+  function lanzarGlobo(texto) {
+    const cielo = $('#globos');
+    if (cielo.children.length >= 8) cielo.firstChild.remove();
+
+    const g = document.createElement('div');
+    g.className = 'globo';
+    const [tinte, cinta] = tintes[iTinte++ % tintes.length];
+    g.style.setProperty('--tinte', tinte);
+    g.style.setProperty('--cinta', cinta);
+    g.innerHTML = `<div class="vaiven"><div class="forma">${ADORNO}</div>${BRILLOS}${MONO}<div class="texto"></div></div>`;
+    const img = document.createElement('img');
+    img.alt = ''; img.draggable = false; img.referrerPolicy = 'no-referrer';
+    img.onerror = () => imgFail(img);
+    img.src = URL_GLOBO;
+    $('.forma', g).prepend(img);                       // la imagen va debajo de los adornos
+    $('.texto', g).textContent = texto;               // textContent: el deseo nunca se interpreta como HTML
+    cielo.append(g);
+
+    const ancho = g.offsetWidth, alto = g.offsetHeight;
+    const globo = {
+      el: g, ancho, alto, x: azar(48, Math.max(48, innerWidth - ancho - 48)),
+      y: pocoMovimiento ? innerHeight * .3 : innerHeight, vx: 0, vy: 0, f: azar(0, 6.28), vida: 0, dedo: null
+    };
+    enElAire.push(globo);
+    moverGlobo(globo);
+    hacerArrastrable($('.forma', g), globo);
+  }
+
+  /* Los globos suben solos, pero se pueden arrastrar, lanzar o empujar con un toque. */
+  const enElAire = [];
+  function moverGlobo(b) {
+    const giro = Math.max(-16, Math.min(16, b.vx * .035));
+    b.el.style.transform = `translate3d(${b.x}px, ${b.y}px, 0) rotate(${giro}deg)`;
+  }
+  function pasoGlobos(t, dt) {
+    for (let i = enElAire.length - 1; i >= 0; i--) {
+      const b = enElAire[i];
+      if (!b.el.isConnected) { enElAire.splice(i, 1); continue; }
+      if (b.dedo) { b.vx *= Math.exp(-dt * 8); b.vy *= Math.exp(-dt * 8); moverGlobo(b); continue; }
+      b.vida += dt;
+      const subida = pocoMovimiento ? 0 : -(innerHeight + b.alto) / 9.5;
+      const deriva = pocoMovimiento ? 0 : Math.sin(t * .9 + b.f) * 14;
+      const k = 1 - Math.exp(-dt * 1.7);                 // la velocidad del lanzamiento se calma poco a poco
+      b.vx += (deriva - b.vx) * k;
+      b.vy += (subida - b.vy) * k;
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      const tope = Math.max(0, innerWidth - b.ancho);
+      if (b.x < 0) { b.x = 0; b.vx = Math.abs(b.vx) * .5; }
+      if (b.x > tope) { b.x = tope; b.vx = -Math.abs(b.vx) * .5; }
+      if (b.y > innerHeight) { b.y = innerHeight; b.vy = 0; }
+      if (b.y < -b.alto - 30 || (pocoMovimiento && b.vida > 7)) { b.el.remove(); enElAire.splice(i, 1); continue; }
+      moverGlobo(b);
+    }
+  }
+
+  function hacerArrastrable(forma, b) {
+    forma.addEventListener('pointerdown', e => {
+      if (b.dedo || e.button) return;
+      e.stopPropagation();
+      forma.setPointerCapture(e.pointerId);
+      b.dedo = { id: e.pointerId, dx: e.clientX - b.x, dy: e.clientY - b.y, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: e.timeStamp, movio: false };
+      b.vx = b.vy = 0;
+      b.el.classList.add('agarrado');
+    });
+    forma.addEventListener('pointermove', e => {
+      const d = b.dedo;
+      if (!d || d.id !== e.pointerId) return;
+      if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 8) d.movio = true;
+      const seg = Math.max(.008, (e.timeStamp - d.t) / 1000), lim = v => Math.max(-900, Math.min(900, v));
+      b.vx = b.vx * .5 + lim((e.clientX - d.x) / seg) * .5;
+      b.vy = b.vy * .5 + lim((e.clientY - d.y) / seg) * .5;
+      d.x = e.clientX; d.y = e.clientY; d.t = e.timeStamp;
+      b.x = Math.max(-b.ancho * .3, Math.min(innerWidth - b.ancho * .7, e.clientX - d.dx));
+      b.y = e.clientY - d.dy;
+      moverGlobo(b);
+    });
+    const soltar = e => {
+      const d = b.dedo;
+      if (!d || d.id !== e.pointerId) return;
+      e.stopPropagation();
+      b.dedo = null;
+      b.el.classList.remove('agarrado');
+      if (e.type !== 'pointerup' || d.movio) return;
+      // Toque simple: si hay un botón debajo, el toque es para él; si no, el globo recibe un empujoncito.
+      const debajo = document.elementsFromPoint(e.clientX, e.clientY).find(n => !n.closest('#globos'));
+      const control = debajo && debajo.closest('button, a, input');
+      if (control) { control.focus({ preventScroll: true }); if (control.tagName !== 'INPUT') control.click(); return; }
+      b.vx = azar(120, 220) * (e.clientX < b.x + b.ancho / 2 ? 1 : -1);
+      b.vy = -260;
+      estallido(e.clientX, e.clientY, 8);
+    };
+    forma.addEventListener('pointerup', soltar);
+    forma.addEventListener('pointercancel', soltar);
+  }
+
+  function pedirDeseo(texto) {
+    lanzarGlobo(texto);
+    const antes = deseos.length;
+    deseos = [...deseos, texto].slice(-9);             // se conservan los 9 más recientes
+    guardarDeseos();
+    if (deseos.length < 3 || antes >= 3) aviso('Tu deseo va subiendo');
+    else {
+      const b = $('#abrirSorpresa');
+      b.classList.add('lista-ya');
+      const r = b.getBoundingClientRect();
+      estallido(r.left + r.width / 2, r.top + r.height / 2, 24);
+      aviso('Se abrió una sorpresa');
+    }
+  }
+
+  $('#formDeseo').addEventListener('submit', e => {
+    e.preventDefault();
+    const campo = $('#deseo'), texto = campo.value.trim();
+    if (!texto) { aviso('Escribe un deseo o elige uno de abajo'); campo.focus(); return; }
+    campo.value = '';
+    campo.blur();                                      // cierra el teclado para ver subir el globo
+    pedirDeseo(texto);
+  });
+  $$('#rapidos button').forEach(b => b.addEventListener('click', () => pedirDeseo(b.textContent)));
+
+  /* ───────── Tarjetas ───────── */
+  const carril = $('#carril'), cartas = $$('.carta'), puntos = $$('#puntos button');
+  cartas.forEach((c, i) => c.addEventListener('click', () => {
+    const abre = c.getAttribute('aria-pressed') !== 'true';
+    c.setAttribute('aria-pressed', abre);
+    sonidoCarta(i, abre);
+    if (pocoMovimiento) return;
+    c.classList.remove('volteando'); void c.offsetWidth;   // reinicia el reflejo si se toca seguido
+    c.classList.add('volteando');
+    clearTimeout(c.reposo);
+    c.reposo = setTimeout(() => c.classList.remove('volteando'), 1100);
+    c.animate([{ transform: 'none' }, { transform: 'translateY(-12px) scale(1.05)', offset: .4 }, { transform: 'none' }], { duration: 800, easing: 'ease-in-out' });
+    setTimeout(() => bordeDeChispas(c, abre ? 26 : 12), 260);
+  }));
+  // Estrellitas, copos y nubes que salen desde el contorno de la tarjeta.
+  function bordeDeChispas(c, n) {
+    const r = c.getBoundingClientRect(), mx = r.left + r.width / 2, my = r.top + r.height / 2;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * 6.283 + azar(-.1, .1), co = Math.cos(a), se = Math.sin(a);
+      const k = Math.min(r.width / 2 / Math.abs(co || .001), r.height / 2 / Math.abs(se || .001));
+      chispa(mx + co * k, my + se * k, { vx: co * azar(30, 90), vy: se * azar(30, 90) - 25, g: 60, r: azar(5, 10) });
+    }
+  }
+  const centrar = c => carril.scrollTo({ left: c.offsetLeft - carril.offsetLeft - (carril.clientWidth - c.offsetWidth) / 2, behavior: pocoMovimiento ? 'auto' : 'smooth' });
+  puntos.forEach((p, i) => p.addEventListener('click', () => centrar(cartas[i])));
+  const vigiaCartas = new IntersectionObserver(entradas => entradas.forEach(e => {
+    if (!e.isIntersecting) return;
+    const i = cartas.indexOf(e.target);
+    puntos.forEach((p, j) => j === i ? p.setAttribute('aria-current', 'true') : p.removeAttribute('aria-current'));
+  }), { root: carril, threshold: .7 });
+  cartas.forEach(c => vigiaCartas.observe(c));
+
+  /* ───────── Ventanas ───────── */
+  let abierta = null, volverA = null;
+  function abrir(v) {
+    volverA = document.activeElement;
+    abierta = v;
+    v.hidden = false;
+    v.scrollTop = 0;
+    $('#pagina').inert = true;
+    $('#globos').classList.add('quieto');
+    document.documentElement.style.overflow = 'hidden';
+  }
+  function cerrar() {
+    if (!abierta) return;
+    clearTimeout(reloj);
+    pararDibujo();
+    lluviaHasta = 0;
+    abierta.hidden = true;
+    abierta = null;
+    $('#pagina').inert = false;
+    $('#globos').classList.remove('quieto');
+    document.documentElement.style.overflow = '';
+    if (volverA) volverA.focus({ preventScroll: true });
+  }
+  $$('[data-cerrar]').forEach(b => b.addEventListener('click', cerrar));
+  addEventListener('keydown', e => {
+    if (!abierta) return;
+    if (e.key === 'Escape') { cerrar(); return; }
+    if (e.key !== 'Tab') return;                       // el foco se queda dentro de la ventana
+    const focos = $$('button', abierta).filter(b => b.offsetParent);
+    if (!focos.length) return;
+    const primero = focos[0], ultimo = focos[focos.length - 1];
+    if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus(); }
+    else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus(); }
+  });
+
+  $('#abrirSorpresa').addEventListener('click', e => {
+    e.currentTarget.classList.remove('lista-ya');
+    abrir($('#sorpresa'));
+    $('#sorpresa [data-cerrar]').focus({ preventScroll: true });
+    lluviaHasta = performance.now() + 3500;
+  });
+
+  $('#secreta').addEventListener('click', e => {
+    const r = e.currentTarget.getBoundingClientRect();
+    abrir($('#escondido'));
+    estallido(r.left + r.width / 2, r.top + r.height / 2, 22);
+    $('#escondido [data-cerrar]').focus({ preventScroll: true });
+  });
+
+  /* ───────── Dibujo con ecuaciones (Cinnamoroll) ─────────
+     Coordenadas en Canvas 2D (y positiva hacia abajo). */
+  const lienzoD = $('#plano'), gd = lienzoD.getContext('2d');
+  const muestrea = (fn, a, b, n = 160) => Array.from({ length: n + 1 }, (_, i) => fn(a + (b - a) * i / n));
+  function ellipsePts(cx, cy, rx, ry, rotDeg = 0, steps = 140) {
+    const q = rotDeg * Math.PI / 180, co = Math.cos(q), se = Math.sin(q);
+    return muestrea(t => {
+      const x = rx * Math.cos(t), y = ry * Math.sin(t);
+      return [cx + x * co - y * se, cy + x * se + y * co];
+    }, 0, Math.PI * 2, steps);
+  }
+  const DOSPI = Math.PI * 2;
+  const partes = [
+    { n: 'Oreja izquierda', e: '(x = -3.1 + R(-22°)(2.35cos t, 0.9sin t))', b: '#9fd8ff', f: '#ffffff',
+      p: ellipsePts(-3.05, 0.35, 2.35, 0.9, -22) },
+    { n: 'Oreja derecha', e: '(x = 3.1 + R(22°)(2.35cos t, 0.9sin t))', b: '#9fd8ff', f: '#ffffff',
+      p: ellipsePts(3.05, 0.35, 2.35, 0.9, 22) },
+    { n: 'Cabeza', e: '(x/2.25)² + (y/1.58)² = 1', b: '#9fd8ff', f: '#ffffff',
+      p: ellipsePts(0, 0.05, 2.25, 1.58, 0) },
+    { n: 'Mejilla izquierda', e: '((x + 1.35)/0.38)² + ((y − 0.38)/0.22)² = 1', b: '#f9a8d4', f: 'rgba(255, 200, 221, 0.92)',
+      p: ellipsePts(-1.35, 0.38, 0.38, 0.22) },
+    { n: 'Mejilla derecha', e: '((x − 1.35)/0.38)² + ((y − 0.38)/0.22)² = 1', b: '#f9a8d4', f: 'rgba(255, 200, 221, 0.92)',
+      p: ellipsePts(1.35, 0.38, 0.38, 0.22) },
+    { n: 'Ojito izquierdo', e: '((x + 0.92)/0.21)² + ((y − 0.02)/0.27)² = 1', b: '#38bdf8', f: '#4ea8de',
+      p: ellipsePts(-0.92, 0.02, 0.21, 0.27) },
+    { n: 'Ojito derecho', e: '((x − 0.92)/0.21)² + ((y − 0.02)/0.27)² = 1', b: '#38bdf8', f: '#4ea8de',
+      p: ellipsePts(0.92, 0.02, 0.21, 0.27) },
+    { n: 'Brillo ojo izquierdo', e: '(x + 0.98)² + (y + 0.07)² = 0.07²', b: '#ffffff', f: '#ffffff',
+      p: ellipsePts(-0.98, -0.07, 0.07, 0.07, 0, 50) },
+    { n: 'Brillo ojo derecho', e: '(x − 0.86)² + (y + 0.07)² = 0.07²', b: '#ffffff', f: '#ffffff',
+      p: ellipsePts(0.86, -0.07, 0.07, 0.07, 0, 50) },
+    { n: 'Boquita', e: 'y = 0.25 + 0.17·|sin(π·x / 0.42)|', b: '#4ea8de', f: null,
+      p: muestrea(u => [u * 0.42, 0.25 + Math.abs(Math.sin(u * Math.PI)) * 0.17], -1, 1, 100) },
+    { n: 'Estrellita dorada', e: 'r(t) = 0.28 + 0.14·cos(5t)', b: '#fde68a', f: '#fde68a',
+      p: muestrea(t => {
+        const q = 0.28 + 0.14 * Math.cos(5 * t), a = t - Math.PI / 2;
+        return [2.65 + q * Math.cos(a), -1.65 + q * Math.sin(a)];
+      }, 0, DOSPI, 200) }
+  ];
+  // Duración según el largo de cada curva
+  for (const q of partes) {
+    let largo = 0;
+    for (let i = 1; i < q.p.length; i++) largo += Math.hypot(q.p[i][0] - q.p[i - 1][0], q.p[i][1] - q.p[i - 1][1]);
+    q.dura = Math.max(.4, Math.min(1.7, largo * .17));
+  }
+
+  let cuadroD = 0, antesD = 0, iParte = 0, avanceD = 0, ejes = true, relleno = true;
+
+  function rotular() {
+    const q = partes[iParte];
+    $('#parteNombre').textContent = q ? q.n : 'Dibujo completo';
+    $('#parteEcuacion').textContent = q ? q.e : `${partes.length} curvas paramétricas`;
+  }
+  function pintarDibujo() {
+    const w = lienzoD.clientWidth, h = lienzoD.clientHeight, d = dpr();
+    if (!w) return;
+    if (lienzoD.width !== Math.round(w * d) || lienzoD.height !== Math.round(h * d)) { lienzoD.width = Math.round(w * d); lienzoD.height = Math.round(h * d); }
+    const k = Math.min(w / 12.2, h / 6.2), X = x => w / 2 + x * k, Y = y => h / 2 + y * k;
+    gd.setTransform(d, 0, 0, d, 0, 0);
+    gd.clearRect(0, 0, w, h);
+    if (ejes) {
+      gd.lineWidth = 1; gd.strokeStyle = 'rgba(159,200,255,.11)'; gd.beginPath();
+      for (let i = -6; i <= 6; i++) { gd.moveTo(X(i), 0); gd.lineTo(X(i), h); gd.moveTo(0, Y(i)); gd.lineTo(w, Y(i)); }
+      gd.stroke();
+      gd.strokeStyle = 'rgba(190,218,255,.5)'; gd.lineWidth = 1.3; gd.beginPath();
+      gd.moveTo(X(0), 0); gd.lineTo(X(0), h); gd.moveTo(0, Y(0)); gd.lineTo(w, Y(0)); gd.stroke();
+      gd.fillStyle = 'rgba(211,226,251,.75)'; gd.font = '600 11px Quicksand, sans-serif';
+      for (let i = -5; i <= 5; i++) if (i) { gd.fillText(i, X(i) + 3, Y(0) + 13); if (Math.abs(i) <= 3) gd.fillText(i, X(0) + 4, Y(i) - 4); }
+      gd.font = 'italic 15px Georgia, serif';
+      gd.fillText('x', w - 14, Y(0) - 7); gd.fillText('y', X(0) + 8, 14);
+    }
+    gd.lineJoin = gd.lineCap = 'round';
+    let punta = null;
+    for (let j = 0; j <= iParte && j < partes.length; j++) {
+      const q = partes[j], lista = j < iParte, n = lista ? q.p.length : Math.max(1, Math.floor(avanceD * (q.p.length - 1)) + 1);
+      gd.beginPath();
+      for (let i = 0; i < n; i++) gd.lineTo(X(q.p[i][0]), Y(q.p[i][1]));
+      if (lista && q.f) { gd.closePath(); if (relleno) { gd.fillStyle = q.f; gd.fill(); } }
+      gd.strokeStyle = q.b; gd.lineWidth = Math.max(1.8, k * .055); gd.stroke();
+      if (!lista) punta = q.p[n - 1];
+    }
+    if (punta) {
+      gd.save();
+      gd.fillStyle = '#fde68a'; gd.shadowColor = '#fde68a'; gd.shadowBlur = 18 * d;
+      gd.beginPath(); gd.arc(X(punta[0]), Y(punta[1]), 5, 0, DOSPI); gd.fill(); gd.fill();
+      gd.restore();
+    }
+  }
+  function pasoDibujo(ahora) {
+    avanceD += Math.min(.05, Math.max(0, (ahora - antesD) / 1000)) / partes[iParte].dura;
+    antesD = ahora;
+    if (avanceD >= 1) {
+      avanceD = 0; iParte++;
+      const nota = [523, 587, 659, 784, 880][iParte % 5] * (iParte > 5 ? 2 : 1);
+      conSonido(() => campanita(nota, 0, .5, .05));
+      rotular();
+    }
+    pintarDibujo();
+    cuadroD = iParte < partes.length ? requestAnimationFrame(pasoDibujo) : 0;
+  }
+  function pararDibujo() { cancelAnimationFrame(cuadroD); cuadroD = 0; }
+  function empezarDibujo() {
+    pararDibujo();
+    iParte = pocoMovimiento ? partes.length : 0;       // con movimiento reducido se muestra ya terminado
+    avanceD = 0; antesD = performance.now();
+    rotular(); pintarDibujo();
+    if (!pocoMovimiento) cuadroD = requestAnimationFrame(pasoDibujo);
+  }
+  $('#verDibujo').addEventListener('click', () => {
+    cerrar();                                          // al cerrar el dibujo, el foco vuelve a la estrella
+    abrir($('#dibujo'));
+    $('#redibujar').focus({ preventScroll: true });
+    empezarDibujo();
+  });
+  $('#redibujar').addEventListener('click', empezarDibujo);
+  $('#verEjes').addEventListener('click', e => { ejes = !ejes; e.currentTarget.setAttribute('aria-pressed', ejes); pintarDibujo(); });
+  $('#verRelleno').addEventListener('click', e => { relleno = !relleno; e.currentTarget.setAttribute('aria-pressed', relleno); pintarDibujo(); });
+  addEventListener('resize', () => { if (abierta === $('#dibujo')) pintarDibujo(); });
+
+  /* ───────── Secuencia del abrazo ───────── */
+  let reloj, toma = 0;
+  function irAToma(n) {
+    clearTimeout(reloj);
+    toma = n;
+    const fin = n === 3;
+    $('#tomas').hidden = fin;
+    $('#gracias').hidden = !fin;
+    // La toma 1 sigue debajo mientras la 2 aparece, para que el fundido no parpadee.
+    $('#toma1').classList.toggle('activa', n === 1 || n === 2);
+    $('#toma2').classList.toggle('activa', n === 2);
+    if (n === 1) { $('#textoToma').textContent = 'Alguien viene hacia ti…'; lluviaHasta = performance.now() + 9000; }
+    if (n === 2) $('#textoToma').textContent = 'Un abrazo suavecito, sin apuro';
+    if (fin) { $('#textoGracias').focus({ preventScroll: true }); estallido(innerWidth / 2, innerHeight * .4, 26); }
+    else reloj = setTimeout(() => irAToma(n + 1), n === 1 ? 4600 : 5400);
+  }
+  $('#darAbrazo').addEventListener('click', () => {
+    abrir($('#secuencia'));
+    irAToma(1);
+    $('#siguienteToma').focus({ preventScroll: true });
+  });
+  $('#siguienteToma').addEventListener('click', () => irAToma(toma + 1));
+  $('#otraVez').addEventListener('click', () => { irAToma(1); $('#siguienteToma').focus({ preventScroll: true }); });
+
+  /* ───────── Cajita musical (YouTube IFrame API) ─────────
+     El reproductor se carga recién al tocar el botón, para que la página abra rápido. */
+  const pistas = [
+    { id: '19U_Bhb6-mE', titulo: 'Cinnamoroll Theme Song' },
+    { id: 'DAiWR7BKqxY', titulo: 'Neoki Yashi no Ki' },
+    { id: 'iK8FdLT45W4', titulo: 'Tokimeki Rainbow' },
+    { id: '7CE5ndBBhu0', titulo: 'Kimi Dake no Mahou' }
+  ];
+  const panel = $('#miniPlayer');
+  let iPista = 0, yt = null, ytListo = false, ytPedido = false, fallos = 0, avisoToque;
+
+  const marcarMusica = si => $('#musica').setAttribute('aria-pressed', si);
+  const mostrarTitulo = () => { $('#ytTitulo').textContent = pistas[iPista].titulo; };
+
+  function cargarYT() {
+    if (ytPedido) return;
+    ytPedido = true;
+    const tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    tag.onerror = () => { ytPedido = false; tag.remove(); aviso('No se pudo cargar la música. Revisa tu conexión'); };
+    document.head.append(tag);
+  }
+
+  window.onYouTubeIframeAPIReady = () => {
+    const opciones = { playsinline: 1, rel: 0 };
+    if (location.protocol.startsWith('http')) opciones.origin = location.origin;
+    yt = new YT.Player('ytFrame', {
+      videoId: pistas[iPista].id,
+      playerVars: opciones,
+      events: {
+        onReady() { ytListo = true; if (!panel.hidden) sonar(); },
+        onStateChange(e) {
+          if (e.data === YT.PlayerState.PLAYING) {
+            fallos = 0; clearTimeout(avisoToque); marcarMusica(true);
+            if (panel.hidden) yt.pauseVideo();
+          }
+          if (e.data === YT.PlayerState.PAUSED) marcarMusica(false);
+          if (e.data === YT.PlayerState.ENDED) cambiarPista(1);
+        },
+        // Si una canción no se puede reproducir aquí, pasa a la siguiente; si fallan todas, avisa.
+        onError() {
+          clearTimeout(avisoToque);
+          marcarMusica(false);
+          if (++fallos < pistas.length) cambiarPista(1);
+          else aviso('YouTube no permitió reproducir las canciones aquí');
+        }
+      }
+    });
+  };
+
+  // Algunos celulares exigen tocar el video la primera vez.
+  function sonar() {
+    if (!ytListo) return;
+    if (yt.getVideoData && yt.getVideoData().video_id === pistas[iPista].id) yt.playVideo();
+    else yt.loadVideoById(pistas[iPista].id);
+    clearTimeout(avisoToque);
+    avisoToque = setTimeout(() => {
+      if (!panel.hidden && $('#musica').getAttribute('aria-pressed') !== 'true') aviso('Toca el video para que empiece la música');
+    }, 4000);
+  }
+  function cambiarPista(paso) {
+    iPista = (iPista + paso + pistas.length) % pistas.length;
+    mostrarTitulo();
+    sonar();
+  }
+
+  $('#musica').addEventListener('click', () => {
+    panel.hidden = !panel.hidden;
+    $('#musica').setAttribute('aria-expanded', !panel.hidden);
+    if (!panel.hidden) { fallos = 0; cargarYT(); sonar(); return; }
+    clearTimeout(avisoToque);
+    if (ytListo) yt.pauseVideo();
+    marcarMusica(false);
+  });
+  $('#ytPrev').addEventListener('click', () => { fallos = 0; cambiarPista(-1); });
+  $('#ytNext').addEventListener('click', () => { fallos = 0; cambiarPista(1); });
+  mostrarTitulo();
+
+  /* ───────── Entrada de escenas e inicio ───────── */
+  const vigia = new IntersectionObserver(entradas => entradas.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('visible'); vigia.unobserve(e.target); }
+  }), { threshold: .12 });
+  // Las escenas esperan a que termine la intro para hacer su entrada.
+  const mostrarEscenas = () => $$('.entra').forEach(e => vigia.observe(e));
+  if (document.documentElement.classList.contains('intro')) addEventListener('finintro', mostrarEscenas, { once: true });
+  else mostrarEscenas();
+
+  let guardado = null;
+  try { guardado = localStorage.getItem('atmosfera'); } catch (e) { /* sin almacenamiento */ }
+  medir();
+  ponerTema(guardado || 'noche');
+  addEventListener('load', medir);
+  requestAnimationFrame(cuadro);
+})();
+</script>
